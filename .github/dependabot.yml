@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # One pull request a month for the workflow actions. The images' upstream tags float and are rebuilt
+  # weekly; the agent and extension versions in docker-bake.hcl are raised by hand, with their checksums.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]

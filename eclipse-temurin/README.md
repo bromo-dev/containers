@@ -1,0 +1,110 @@
+# eclipse-temurin
+
+`ghcr.io/bromo-dev/eclipse-temurin:<jdk>-jre-noble`: the official
+[`eclipse-temurin:<jdk>-jre-noble`](https://hub.docker.com/_/eclipse-temurin) image, made ready to run
+a Java service. Not an official Eclipse Temurin image.
+
+| | |
+|---|---|
+| Base | `eclipse-temurin:<jdk>-jre-noble` (Ubuntu 24.04), plus Ubuntu's security updates (`apt-get upgrade` at each build) |
+| User | `app`, uid and gid `10001`. Workdir `/app` and the service's jar belong to root: the process reads its code but cannot replace it. It writes only to `/app/logs` (a relative `logs/`) and `/tmp` |
+| JVM baseline | [`jvm/defaults.args`](jvm/defaults.args) and [`jvm/security.properties`](jvm/security.properties), see below. Today: heap at 75% of the container's memory |
+| Removed | `jwebserver`, `jrunscript`, `rmiregistry` (the JRE has no `jshell` or `javac` to begin with) |
+| Agent | `/otel/opentelemetry-javaagent.jar` and `/otel/bromo-otel-java-extension.jar`, from [`autoinstrumentation-java`](../autoinstrumentation-java); on, for context propagation only |
+| Time zone | UTC, as upstream: set `TZ` in the deployment for another |
+
+JDK versions: `17`, `21`, `25`. Unlike upstream, there is no default command: a service sets its
+`ENTRYPOINT`.
+
+## Tags
+
+| Tag | Meaning |
+|---|---|
+| `21-jre-noble` | floating: the latest build, with the latest Temurin and Ubuntu patches |
+| `21-jre-noble-20261207` | fixed: one build, to pin or roll back |
+
+## Use it
+
+```dockerfile
+FROM ghcr.io/bromo-dev/eclipse-temurin:21-jre-noble
+COPY target/app.jar /app/app.jar
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+```
+
+- The image runs as `app`. A Dockerfile that installs packages switches with `USER root` and back
+  with `USER app`.
+- Copy the jar without `--chown`: it stays root's, read-only for `app`. A service that writes
+  somewhere else under `/app` creates that directory in its Dockerfile, owned by `app`:
+  `RUN mkdir /app/data && chown app:app /app/data` (as root, before `USER app`).
+- Kubernetes: `securityContext.runAsNonRoot: true` works as is; the numeric user lets it verify.
+  It can go further with `readOnlyRootFilesystem: true`, mounting an `emptyDir` on `/app/logs` and
+  `/tmp`.
+- `JDK_JAVA_OPTIONS` belongs to the image (see below): deployments do not set it, or they drop the
+  baseline and the service's own files.
+
+## OpenTelemetry
+
+The agent is on and exports nothing: it propagates `traceparent` and `x-request-id` (the
+[`xrequestid`](https://github.com/bromo-dev/bromo-otel-extensions) propagator) to the services this one
+calls, and the logging MDC gets `trace_id`, `span_id` and `baggage.request_id`. Its settings are
+environment variables of the image, so a deployment's variable of the same name replaces each one:
+
+| Variable | In the image | To change |
+|---|---|---|
+| `OTEL_PROPAGATORS` | `tracecontext,xrequestid` | |
+| `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER`, `OTEL_LOGS_EXPORTER` | `none` | `otlp` to export, with `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_SERVICE_NAME` |
+| `BROMO_OTEL_PROPAGATION_EXCLUDED_HOSTS` | unset | hosts that must get no trace headers, such as partners' APIs |
+| `OTEL_JAVAAGENT_ENABLED` | `true` | `false` turns the agent off |
+
+Do not attach the agent again with `-javaagent` in `JAVA_TOOL_OPTIONS`. Its version is the
+`autoinstrumentation-java` tag in [`docker-bake.hcl`](../docker-bake.hcl); the image label
+`org.opencontainers.image.description` names it.
+
+## JVM configuration
+
+One file each for JVM options and for security properties, at two levels:
+
+| | JVM options and system properties | Security properties (`jdk.serialFilter`, `jdk.tls.disabledAlgorithms`, `networkaddress.cache.ttl` …) |
+|---|---|---|
+| **Baseline**, every service | [`jvm/defaults.args`](jvm/defaults.args) | [`jvm/security.properties`](jvm/security.properties), appended to the JDK's `java.security` |
+| **The service**, its one way to customize | `/etc/java/service.args`, read after the baseline: may override it | `/etc/java/service.security`, loaded on top, key by key: may override it |
+
+Both service files are empty in this image ([`jvm/service.args`](jvm/service.args),
+[`jvm/service.security`](jvm/service.security)). A service replaces them in its Dockerfile
+(`COPY jvm/service.args /etc/java/service.args`), or without a rebuild by mounting a ConfigMap at the
+same path. That is the one interface: no `JDK_JAVA_OPTIONS`, no options in `ENTRYPOINT`, no
+`-Djava.security.properties` of its own. After copying its files, a service checks them in its own
+build with `RUN java -version`.
+
+How it is wired:
+
+| Mechanism | Carries | Precedence |
+|---|---|---|
+| `JDK_JAVA_OPTIONS="@/etc/java/defaults.args @/etc/java/service.args"`, set by the image | baseline options, then the service's | above `JAVA_TOOL_OPTIONS`: a deployment's `JAVA_TOOL_OPTIONS` cannot change either |
+| `-Djava.security.properties=/etc/java/service.security`, a line of `defaults.args` | the service's security properties | above the JDK's and the baseline's, per key. No environment variable changes security properties |
+| `_JAVA_OPTIONS`, `ENV` in the [`Dockerfile`](Dockerfile), commented out | an option that must hold everywhere, in an emergency | above everything, the service's files included. No file form |
+
+A line in `security.properties` replaces the JDK's value of that property: for a list such as
+`jdk.tls.disabledAlgorithms`, copy the JDK's current list and add to it, or the change weakens what
+it meant to strengthen (the file says how to read the current value).
+
+The image build runs `java -version` as root and as `app` with the baseline in place: a mistyped
+option, or a file the service's user cannot read, fails the build instead of every service's startup.
+
+## Emergency: enforcing a JVM option everywhere
+
+For a vulnerability that needs a JVM option in every service now, which no service may switch off,
+use `_JAVA_OPTIONS`: the JVM reads it after everything else (baseline, `service.args`, the command
+line), so its value wins.
+
+1. Test the options on one service's image: `docker run --rm -e _JAVA_OPTIONS="<options>" <image>`
+   must start and serve.
+2. Without a rebuild, set the variable in the deployments, for example through one shared ConfigMap
+   that every service reads with `envFrom`, then restart them. Roll it out to one service first:
+   nothing checks the value, and a typo stops every JVM it reaches.
+3. Each JVM logs `Picked up _JAVA_OPTIONS: <options>` on stderr at startup.
+4. In a fork of this image, uncomment `ENV _JAVA_OPTIONS="…"` in the [`Dockerfile`](Dockerfile) with
+   the same options: the image build checks them. Once services are rebuilt, remove the deployment
+   variable: a deployment's `_JAVA_OPTIONS` replaces the image's whole value.
+
+`_JAVA_OPTIONS` is HotSpot behaviour, not a Java standard: Temurin has it.

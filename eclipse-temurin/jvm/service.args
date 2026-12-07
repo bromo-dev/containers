@@ -1,0 +1,8 @@
+# The service's own JVM options: the one place a service customizes the JVM. Empty in the base
+# image; a service replaces this file, in its Dockerfile or, without a rebuild, by mounting it:
+#
+#   COPY jvm/service.args /etc/java/service.args          (Dockerfile)
+#   a ConfigMap mounted at /etc/java/service.args          (deployment)
+#
+# Read right after defaults.args, so a line here also overrides a baseline option.
+# One option per line; `#` starts a comment.

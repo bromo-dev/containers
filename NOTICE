@@ -1,0 +1,16 @@
+bromo-dev containers
+Copyright 2026 The bromo-dev Authors
+
+This repository's own files are licensed under the Apache License, Version 2.0 (LICENSE).
+
+The images built from it contain third-party software under its own licenses, among others:
+- Eclipse Temurin (GPLv2 with the Classpath Exception), from the eclipse-temurin images;
+- Apache Maven (Apache License 2.0), from the maven images;
+- Ubuntu packages, under their respective licenses;
+- the OpenTelemetry Java agent (Apache License 2.0);
+- bromo-otel-java-extension (Apache License 2.0).
+
+These images are not official images of the Eclipse Foundation, the Apache Software Foundation or
+the OpenTelemetry project, and are not endorsed by them. Eclipse Temurin is a trademark of the
+Eclipse Foundation (https://www.eclipse.org/legal/logo_guidelines.php). Apache Maven and Maven are
+trademarks of the Apache Software Foundation. OpenTelemetry is a trademark of The Linux Foundation.

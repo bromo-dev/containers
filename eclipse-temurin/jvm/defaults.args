@@ -1,0 +1,29 @@
+# JVM options for every service on this image: the baseline. A service changes them on purpose in its
+# own service.args, not by editing this file.
+#
+# Applied through JDK_JAVA_OPTIONS="@/etc/java/defaults.args @/etc/java/service.args". Precedence,
+# lowest first:
+#   JAVA_TOOL_OPTIONS (deployment)  <  this file  <  service.args  <  command line  <  _JAVA_OPTIONS
+# A deployment's JAVA_TOOL_OPTIONS cannot change these. A service can, on purpose, in its
+# service.args: the one place a service customizes the JVM (see service.args). Options that must
+# hold even against that go in _JAVA_OPTIONS (see the Dockerfile).
+#
+# One option per line; `#` starts a comment. The image build runs `java -version` with this file:
+# a mistyped option fails the build, not the services.
+
+# Heap from the container's memory limit (the JVM default is 25%).
+-XX:MaxRAMPercentage=75.0
+
+# The OpenTelemetry agent with bromo-otel-java-extension, in /otel. Its settings are environment
+# variables in the Dockerfile. Off: OTEL_JAVAAGENT_ENABLED=false in the deployment, or
+# -Dotel.javaagent.enabled=false in service.args. Do not attach it again with -javaagent in
+# JAVA_TOOL_OPTIONS.
+-javaagent:/otel/opentelemetry-javaagent.jar
+
+# The service's security properties (service.security), loaded on top of java.security key by key.
+# Keep this line: it is how service.security takes effect.
+-Djava.security.properties=/etc/java/service.security
+
+# Examples of options added for a vulnerability, kept here until the JDK or the library is fixed:
+# -Dlog4j2.formatMsgNoLookups=true
+# -Dcom.sun.jndi.ldap.object.trustURLCodebase=false

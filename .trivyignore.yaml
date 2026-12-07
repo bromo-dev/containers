@@ -1,0 +1,13 @@
+# Exceptions to the vulnerability scan in .github/workflows/images.yml. Empty is the goal.
+#
+# Each entry: the vulnerability, the paths in the image it is accepted for, an expiry after which the
+# scan fails on it again, and why. Prefer a short expiry: most findings go away with the next upstream
+# patch, which the weekly rebuild picks up.
+#
+# vulnerabilities:
+#   - id: CVE-0000-00000
+#     paths:
+#       - "usr/share/maven/lib/example-*.jar"
+#     expired_at: 2027-01-31
+#     statement: "why it is not exploitable here, and what ends it"
+vulnerabilities: []

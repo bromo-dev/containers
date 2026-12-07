@@ -1,0 +1,9 @@
+# The service's own Java security properties: the one place a service changes them. Empty in the base
+# image; a service replaces this file, in its Dockerfile or, without a rebuild, by mounting it:
+#
+#   COPY jvm/service.security /etc/java/service.security  (Dockerfile)
+#   a ConfigMap mounted at /etc/java/service.security      (deployment)
+#
+# Loaded on top of the JDK's java.security and the baseline (security.properties), key by key: a key
+# here replaces that key's value, every other key is unchanged. As with the baseline, a list value
+# (jdk.tls.disabledAlgorithms …) replaces the whole list: start from the current one.
