@@ -1,5 +1,7 @@
 # containers
 
+English | [中文](README.zh-CN.md)
+
 Container images for Java services, published to the GitHub Container Registry. Each one is named and
 tagged after the official image it is built from, so switching is a change of prefix only:
 
