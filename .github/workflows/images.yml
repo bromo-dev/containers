@@ -33,14 +33,21 @@ jobs:
         run: test/smoke.sh
       # Fixed HIGH and CRITICAL findings fail the run; exceptions go in .trivyignore.yaml, with an expiry.
       - name: Scan
+        # Every image is scanned, then the step fails if any had a finding: one image does not hide another's.
         run: |
+          failed=""
           for image in $(docker buildx bake --print 2>/dev/null | jq -r '.target[].tags[0]'); do
             echo "::group::${image}"
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore.yaml:/ignore.yaml:ro" \
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+              -v "$PWD/.trivyignore.yaml:/ignore.yaml:ro" \
               "${TRIVY_IMAGE}" image --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL \
-              --ignorefile /ignore.yaml --exit-code 1 "${image}"
+              --ignorefile /ignore.yaml --exit-code 1 "${image}" || failed="${failed} ${image}"
             echo "::endgroup::"
           done
+          if [ -n "${failed}" ]; then
+            echo "::error::vulnerabilities in:${failed}"
+            exit 1
+          fi
 
   push:
     needs: check
