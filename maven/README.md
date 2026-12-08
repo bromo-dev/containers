@@ -1,5 +1,7 @@
 # maven
 
+English | [中文](README.zh-CN.md)
+
 `ghcr.io/bromo-dev/maven:3.9-eclipse-temurin-<jdk>-noble`: the official
 [`maven:3.9-eclipse-temurin-<jdk>-noble`](https://hub.docker.com/_/maven) image, for the build stage
 of a Java service. Not an official Apache Maven image.
@@ -32,16 +34,80 @@ COPY --from=build /build/target/app.jar /app/app.jar
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 ```
 
-With a private repository, pass its settings as a build secret: the password stays out of every
-layer, and the local repository is cached between builds:
+## Repository settings and the local repository
+
+The build command is only `mvn clean package -DskipTests`. Maven reads two things from the default
+location, `~/.m2` (`/root/.m2` here: the image runs as root), with no flag:
+
+| | Default location | Provided by |
+|---|---|---|
+| Repository settings (private repository, mirror, credentials) | `/root/.m2/settings.xml` | the CI, at build time; never in the image or the repository |
+| Local repository (downloaded dependencies) | `/root/.m2/repository` | a cache kept between builds |
+
+Without settings, Maven uses Maven Central. All the CI has to do is put these two in place.
+
+**Recommended**: mount both. The settings stay out of every layer; the cache lives on the builder.
 
 ```dockerfile
-RUN --mount=type=secret,id=maven_settings,target=/root/.m2/settings.xml \
+FROM ghcr.io/bromo-dev/maven:3.9-eclipse-temurin-21-noble AS build
+WORKDIR /build
+COPY . .
+RUN --mount=type=secret,id=maven_settings,target=/root/.m2/settings.xml,required=false \
     --mount=type=cache,target=/root/.m2/repository \
     mvn clean package -DskipTests
 ```
 
-with `docker build --secret id=maven_settings,src=settings.xml …`.
+```shell
+docker build --secret id=maven_settings,env=SETTINGS_XML .    # settings.xml content in $SETTINGS_XML
+docker build --secret id=maven_settings,src=settings.xml .    # or from a file
+```
+
+**When the CI writes `.m2/` into the build context** (`.m2/settings.xml`, and `.m2/repository` restored
+from the CI's cache, as on a Docker-in-Docker runner where a BuildKit cache does not survive the job):
+copy it to the default location first. The command stays the same, and while `.m2` is unchanged the
+layer is reused.
+
+```dockerfile
+FROM ghcr.io/bromo-dev/maven:3.9-eclipse-temurin-21-noble AS build
+WORKDIR /build
+COPY .m2 /root/.m2
+COPY . .
+RUN mvn clean package -DskipTests
+```
+
+Here the settings, password included, are in the build stage's layers: they never reach the runtime
+image, which copies only the jar, but do not push the build stage.
+
+`MAVEN_ARGS` already adds `--batch-mode --no-transfer-progress --strict-checksums`; no need to repeat
+them. `-DskipTests` and `-DskipTests=true` are the same.
+
+### A settings.xml without anything company-specific
+
+Settings can read environment variables, so one file works for every environment and can be kept in
+a shared repository; only the values come from the CI's secrets:
+
+```xml
+<settings>
+  <mirrors>
+    <mirror>
+      <id>private</id>
+      <mirrorOf>*</mirrorOf>
+      <url>${env.MAVEN_MIRROR_URL}</url>
+    </mirror>
+  </mirrors>
+  <servers>
+    <server>
+      <id>private</id>
+      <username>${env.MAVEN_USERNAME}</username>
+      <password>${env.MAVEN_PASSWORD}</password>
+    </server>
+  </servers>
+</settings>
+```
+
+The variables must be set where Maven runs (for a mounted file, pass them into the `RUN` step, for
+example as secrets with `env=`). An unset one is not an error: Maven keeps `${env.MAVEN_MIRROR_URL}` as
+the URL and downloads fail, so use this file only where the variables are set.
 
 ## ONBUILD
 
