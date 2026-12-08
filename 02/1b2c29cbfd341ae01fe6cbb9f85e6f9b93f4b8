@@ -1,0 +1,30 @@
+autoinstrumentation-python/README.md
+  s_143e8747e8b680::t_2f55bf540a2ed6 16-17
+  s_143e8747e8b680::t_73670d499bc6c7 18
+  s_143e8747e8b680::t_1fcdc02ade4816 10,14-15
+autoinstrumentation-python/Dockerfile
+  s_143e8747e8b680::t_129c22cd6898e6 20,22-30
+  s_143e8747e8b680::t_8c79436a4ab975 21,31,39,41
+  s_143e8747e8b680::t_2f55bf540a2ed6 18,32
+docker-bake.hcl
+  s_143e8747e8b680::t_1fcdc02ade4816 170,172-173,178-181,183-188
+  s_143e8747e8b680::t_129c22cd6898e6 171,174-175,182
+  s_143e8747e8b680::t_8c79436a4ab975 62-69
+  s_143e8747e8b680::t_bf1c4549dfa831 177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "021b2c29cbfd341ae01fe6cbb9f85e6f9b93f4b8",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
