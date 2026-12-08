@@ -1,0 +1,62 @@
+eclipse-temurin/README.md
+  s_143e8747e8b680::t_4d33d4a000d4a7 77-79
+  s_143e8747e8b680::t_910b861a9c78a1 59-63
+maven/README.md
+  s_143e8747e8b680::t_910b861a9c78a1 46-60
+maven/build-app.sh
+  s_143e8747e8b680::t_f094025232d6ca 1-34
+docker-bake.hcl
+  s_143e8747e8b680::t_39e6e0052b4195 141
+  s_143e8747e8b680::t_f094025232d6ca 46-49,51,53-54,56,60,67-71,123-140,142-143,145-169
+  s_143e8747e8b680::t_7f86f4a97efd21 50,52,55,57-59,144
+.github/workflows/images.yml
+  s_143e8747e8b680::t_4d33d4a000d4a7 23,25-28,32,39,41,43-46,52
+  s_143e8747e8b680::t_475b2a6ca1cbad 16-22,40,50-51
+  s_143e8747e8b680::t_7f86f4a97efd21 34-38,42
+.github/workflows/build-images.yml
+  s_143e8747e8b680::t_4d33d4a000d4a7 27
+  s_143e8747e8b680::t_61312e86688faa 1-26,28-73
+README.md
+  s_143e8747e8b680::t_910b861a9c78a1 5,18-19,25,53-54,68
+  s_143e8747e8b680::t_021b84bc5e73bf 69,77
+  s_143e8747e8b680::t_4d33d4a000d4a7 76
+python/Dockerfile
+  s_143e8747e8b680::t_f7ca731e6236fa 4-12,16-17,30,32,35-37,39-40
+  s_143e8747e8b680::t_39e6e0052b4195 13-15
+  s_143e8747e8b680::t_f094025232d6ca 1-3,18-29,31,33-34,38,41-50
+python/README.md
+  s_143e8747e8b680::t_910b861a9c78a1 1-6,10-13,15,18,24-25
+  s_143e8747e8b680::t_021b84bc5e73bf 7-9,14,16-17,19-23,26-28
+test/smoke.sh
+  s_143e8747e8b680::t_475b2a6ca1cbad 46-51
+test/python-smoke.sh
+  s_143e8747e8b680::t_7f86f4a97efd21 7,9,11-13,15
+  s_143e8747e8b680::t_475b2a6ca1cbad 1-6,8,10,14,16
+maven/Dockerfile
+  s_143e8747e8b680::t_f094025232d6ca 12,32-43
+README.zh-CN.md
+  s_143e8747e8b680::t_4d33d4a000d4a7 68
+  s_143e8747e8b680::t_910b861a9c78a1 5,17-18,22,47,61
+  s_143e8747e8b680::t_021b84bc5e73bf 62,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f80f35cdf065fd8b8d1b9e1db113329fe55be434",
+  "prompts": {},
+  "humans": {
+    "h_ee762671fd8630": {
+      "author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  },
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
