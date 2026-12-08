@@ -37,22 +37,23 @@ variable "AGENT_SHA256" {
 # bromo-otel-java-extension, from its GitHub release java/v<version>: the checksum is in that release's
 # SHA256SUMS.
 variable "EXTENSION_VERSION" {
-  default = "0.1.0"
+  default = "0.2.0"
 }
 variable "EXTENSION_SHA256" {
-  default = "9c2dc7a20da2e9237289754209abfc75af507a61da6e76ae649d9995936b4b86"
+  default = "50ca1467d4c00ce9866471c768356ba82a120c75d8b6d0c9b9aa83c3a745cae7"
 }
 
 variable "PYTHON_VERSIONS" {
   default = ["3.8", "3.9"]
 }
 
-# Pin the GitHub release wheel once it includes bromo_otel.autostart.
+# bromo-otel-python-extension, from its GitHub release python/v<version>: the wheel's checksum is in
+# that release's SHA256SUMS.
 variable "PYTHON_EXTENSION_VERSION" {
-  default = ""
+  default = "0.2.0"
 }
 variable "PYTHON_EXTENSION_SHA256" {
-  default = ""
+  default = "b74c7f04fdbe95ebde4509479813b67ec910e8e857afc543606c45bf91c97c16"
 }
 variable "PYTHON_EXTENSION_WHEEL_CONTEXT" {
   default = ""
@@ -68,7 +69,7 @@ group "default" {
 }
 
 group "python" {
-  targets = ["python-runtime", "python-fastapi"]
+  targets = ["autoinstrumentation-python", "python-fastapi"]
 }
 
 target "_common" {
@@ -137,7 +138,7 @@ target "maven-onbuild" {
 
 target "_python" {
   inherits = ["_common"]
-  context  = "python"
+  context  = "autoinstrumentation-python"
   contexts = PYTHON_EXTENSION_WHEEL_CONTEXT == "" ? {} : { "wheel-context" = PYTHON_EXTENSION_WHEEL_CONTEXT }
   args = {
     BUILD_DATE               = BUILD_DATE
@@ -147,14 +148,14 @@ target "_python" {
   }
 }
 
-target "python-runtime" {
-  name     = "python-${replace(version, ".", "-")}"
+target "autoinstrumentation-python" {
+  name     = "autoinstrumentation-python-${replace(version, ".", "-")}"
   matrix   = { version = PYTHON_VERSIONS }
   inherits = ["_python"]
   args = {
     BASE_IMAGE = "python:${version}-slim-bookworm"
   }
-  tags = tags("python", "${version}-slim-bookworm")
+  tags = tags("autoinstrumentation-python", "${version}-slim-bookworm")
 }
 
 target "python-fastapi" {

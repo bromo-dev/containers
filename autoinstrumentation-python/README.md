@@ -1,6 +1,6 @@
-# Python
+# autoinstrumentation-python
 
-`ghcr.io/bromo-dev/python:3.9-slim-bookworm` runs as UID/GID 10001. For services using
+`ghcr.io/bromo-dev/autoinstrumentation-python:3.9-slim-bookworm` runs as UID/GID 10001. For services using
 the Tiangolo FastAPI image, `ghcr.io/bromo-dev/uvicorn-gunicorn-fastapi:python3.9` retains
 the upstream `/start.sh`, Gunicorn/Uvicorn workers and port configuration.
 
@@ -19,8 +19,8 @@ and point Bake at that directory:
 ```shell
 wheel_dir=$(mktemp -d)
 uv build --wheel --out-dir "$wheel_dir" ../bromo-otel-extensions/python
-PYTHON_EXTENSION_WHEEL_CONTEXT="$wheel_dir" docker buildx bake --load python-3-9
-test/python-smoke.sh ghcr.io/bromo-dev/python:3.9-slim-bookworm
+PYTHON_EXTENSION_WHEEL_CONTEXT="$wheel_dir" docker buildx bake --load autoinstrumentation-python-3-9
+test/python-smoke.sh ghcr.io/bromo-dev/autoinstrumentation-python:3.9-slim-bookworm
 ```
 
 For publication, pin the GitHub release version and the wheel's SHA-256 in

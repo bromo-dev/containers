@@ -15,8 +15,8 @@ FROM ghcr.io/bromo-dev/eclipse-temurin:21-jre-noble  # after: same tag
 | [`ghcr.io/bromo-dev/eclipse-temurin`](eclipse-temurin) | `eclipse-temurin:<jdk>-jre-noble` | Ubuntu security updates, a non-root user, a JVM baseline, and the OpenTelemetry Java agent with [bromo-otel-java-extension](https://github.com/bromo-dev/bromo-otel-extensions), on for context propagation only |
 | [`ghcr.io/bromo-dev/maven`](maven) | `maven:3.9-eclipse-temurin-<jdk>-noble` | Ubuntu security updates, strict checksums |
 | [`ghcr.io/bromo-dev/autoinstrumentation-java`](autoinstrumentation-java) | the OpenTelemetry Java agent release (as the [OpenTelemetry Operator's image](https://github.com/open-telemetry/opentelemetry-operator)) | bromo-otel-java-extension, next to the agent in `/otel` |
-| [`ghcr.io/bromo-dev/python`](python) | `python:<version>-slim-bookworm` | non-root Python with OpenTelemetry auto-instrumentation |
-| [`ghcr.io/bromo-dev/uvicorn-gunicorn-fastapi`](python) | `tiangolo/uvicorn-gunicorn-fastapi:python<version>` | OpenTelemetry auto-instrumentation, with the upstream startup script |
+| [`ghcr.io/bromo-dev/autoinstrumentation-python`](autoinstrumentation-python) | `python:<version>-slim-bookworm` | non-root Python with OpenTelemetry auto-instrumentation |
+| [`ghcr.io/bromo-dev/uvicorn-gunicorn-fastapi`](autoinstrumentation-python) | `tiangolo/uvicorn-gunicorn-fastapi:python<version>` | OpenTelemetry auto-instrumentation, with the upstream startup script |
 
 JDK versions: `17`, `21`, `25`. Platforms: `linux/amd64`, `linux/arm64`.
 
@@ -51,7 +51,7 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 The service propagates `traceparent` and `x-request-id` to the services it calls, with no code change
 and nothing exported. Exporting, the JVM baseline and its overrides: [eclipse-temurin](eclipse-temurin).
 Use the [Maven ONBUILD variant](maven#onbuild) to package the build context into `/app/app.jar`.
-Python examples and the shared deployment ConfigMap are in [python](python).
+Python images and deployment configuration are in [autoinstrumentation-python](autoinstrumentation-python).
 
 ## Verify an image
 
@@ -74,7 +74,7 @@ test/smoke.sh 21                       # check what was built
 The images, versions, checksums and tags are all in [`docker-bake.hcl`](docker-bake.hcl). To upgrade the
 OpenTelemetry agent or the extension, change its version and SHA-256 there.
 The Java group and each Python variant pass the vulnerability gate independently before publishing.
-See [Python builds](python#build) to test a wheel from a local extension checkout.
+See [Python builds](autoinstrumentation-python#build) to test a wheel from a local extension checkout.
 
 ## License
 
