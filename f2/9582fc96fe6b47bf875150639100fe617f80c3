@@ -1,0 +1,26 @@
+docker-bake.hcl
+  s_143e8747e8b680::t_ff70b5c97fd418 72,141,151-152,158
+  s_143e8747e8b680::t_4b8cb31bb137e5 40,43,50-51,53,56
+autoinstrumentation-python/README.md
+  s_143e8747e8b680::t_ff70b5c97fd418 1-28
+README.md
+  s_143e8747e8b680::t_ff70b5c97fd418 18-19,54,77
+README.zh-CN.md
+  s_143e8747e8b680::t_ff70b5c97fd418 17-18,47,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f29582fc96fe6b47bf875150639100fe617f80c3",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
