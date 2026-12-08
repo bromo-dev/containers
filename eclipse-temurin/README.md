@@ -1,5 +1,7 @@
 # eclipse-temurin
 
+English | [中文](README.zh-CN.md)
+
 `ghcr.io/bromo-dev/eclipse-temurin:<jdk>-jre-noble`: the official
 [`eclipse-temurin:<jdk>-jre-noble`](https://hub.docker.com/_/eclipse-temurin) image, made ready to run
 a Java service. Not an official Eclipse Temurin image.
@@ -31,16 +33,49 @@ COPY target/app.jar /app/app.jar
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 ```
 
-- The image runs as `app`. A Dockerfile that installs packages switches with `USER root` and back
-  with `USER app`.
-- Copy the jar without `--chown`: it stays root's, read-only for `app`. A service that writes
-  somewhere else under `/app` creates that directory in its Dockerfile, owned by `app`:
-  `RUN mkdir /app/data && chown app:app /app/data` (as root, before `USER app`).
-- Kubernetes: `securityContext.runAsNonRoot: true` works as is; the numeric user lets it verify.
-  It can go further with `readOnlyRootFilesystem: true`, mounting an `emptyDir` on `/app/logs` and
-  `/tmp`.
+- It runs as `app`, which cannot write to `/app`: a service that needs a writable directory
+  creates it in its Dockerfile, see [User and file permissions](#user-and-file-permissions).
 - `JDK_JAVA_OPTIONS` belongs to the image (see below): deployments do not set it, or they drop the
   baseline and the service's own files.
+
+## User and file permissions
+
+The image ends with `USER 10001:10001`: the user `app` (uid and gid `10001`), by number, so that
+Kubernetes' `runAsNonRoot: true` can verify it is not root. With `USER app` it cannot, and the pod
+does not start (`image has non-numeric user (app), cannot verify user is non-root`). Names are fine
+everywhere else: `chown app:app`, and `ls` and `ps` show `app`.
+
+| Path | Owner, mode | `app` can |
+|---|---|---|
+| `/app` (workdir, and `HOME`) | root, `0755` | read and list, not write |
+| `/app/app.jar`, copied by the service | root, `0644` | read, not replace |
+| `/app/logs` (a relative `logs/`) | `app`, `0750` | write |
+| `/tmp` | root, `1777` | write |
+| `/otel`, `/etc/java` | root, readable | read |
+
+This is deliberate: a compromised process cannot change the service's code or add files next to it,
+and the only writable paths are known, so Kubernetes can go further with
+`readOnlyRootFilesystem: true` and an `emptyDir` on `/app/logs` and `/tmp`.
+
+**A service that needs another directory sets it up in its own Dockerfile**, as root, then switches
+back by number. Give `app` that directory only, never all of `/app`:
+
+```dockerfile
+FROM ghcr.io/bromo-dev/eclipse-temurin:21-jre-noble
+USER root
+RUN mkdir -p /app/data && chown app:app /app/data && chmod 0750 /app/data
+USER 10001:10001
+COPY target/app.jar /app/app.jar
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+```
+
+- The same for installing packages: `USER root`, the `RUN`, then `USER 10001:10001`.
+- Copy the jar without `--chown`: it stays root's, read-only for `app`.
+- With `readOnlyRootFilesystem: true`, mount an `emptyDir` (or a volume) on that directory too.
+- `HOME` (`/app`) is not writable. A library that writes under `~`, such as Java preferences
+  (`~/.java`) or a `~/.cache`, logs a warning or fails: point it at a writable directory (for
+  preferences, `-Djava.util.prefs.userRoot=/tmp/.java` in `/etc/java/service.args`), or create that
+  directory for `app` as above.
 
 ## OpenTelemetry
 
