@@ -1,0 +1,23 @@
+.github/workflows/build-images.yml
+  s_143e8747e8b680::t_b8a92f7fb48e45 9-11,38,59
+.github/workflows/images.yml
+  s_143e8747e8b680::t_b8a92f7fb48e45 3,10,40
+test/python-smoke.sh
+  s_143e8747e8b680::t_1109d06ca91444 12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6e0741314a26c28611a8d18eaca163f6f8aa60c1",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
