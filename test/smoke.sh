@@ -43,5 +43,11 @@ for jdk in "$@"; do
   echo "${out}" | grep -q "Java version: ${jdk}" || fail "${image}: not JDK ${jdk}: ${out}"
   [ "$(docker run --rm "${image}" sh -c 'echo "${MAVEN_ARGS}"')" = "--batch-mode --no-transfer-progress --strict-checksums" ] \
     || fail "${image}: MAVEN_ARGS"
+
+  image="${image}-onbuild"
+  [ "$(docker image inspect --format '{{len .Config.OnBuild}}' "${image}")" = "5" ] \
+    || fail "${image}: expected Maven ONBUILD instructions"
+  docker run --rm "${image}" sh -c 'test -x /usr/local/bin/build-app && test -d /app' \
+    || fail "${image}: build-app or /app is missing"
 done
 echo "smoke: passed"

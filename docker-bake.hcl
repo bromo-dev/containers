@@ -43,13 +43,32 @@ variable "EXTENSION_SHA256" {
   default = "9c2dc7a20da2e9237289754209abfc75af507a61da6e76ae649d9995936b4b86"
 }
 
+variable "PYTHON_VERSIONS" {
+  default = ["3.8", "3.9"]
+}
+
+# Pin the GitHub release wheel once it includes bromo_otel.autostart.
+variable "PYTHON_EXTENSION_VERSION" {
+  default = ""
+}
+variable "PYTHON_EXTENSION_SHA256" {
+  default = ""
+}
+variable "PYTHON_EXTENSION_WHEEL_CONTEXT" {
+  default = ""
+}
+
 function "tags" {
   params = [image, tag]
   result = BUILD_DATE == "" ? ["${REGISTRY}/${image}:${tag}"] : ["${REGISTRY}/${image}:${tag}", "${REGISTRY}/${image}:${tag}-${BUILD_DATE}"]
 }
 
 group "default" {
-  targets = ["autoinstrumentation-java", "eclipse-temurin", "maven"]
+  targets = ["autoinstrumentation-java", "eclipse-temurin", "maven", "maven-onbuild"]
+}
+
+group "python" {
+  targets = ["python-runtime", "python-fastapi"]
 }
 
 target "_common" {
@@ -100,4 +119,51 @@ target "maven" {
     BUILD_DATE    = BUILD_DATE
   }
   tags = tags("maven", "${MAVEN_VERSION}-eclipse-temurin-${jdk}-noble")
+}
+
+target "maven-onbuild" {
+  name     = "maven-onbuild-${jdk}"
+  matrix   = { jdk = JDK_VERSIONS }
+  inherits = ["_common"]
+  context  = "maven"
+  target   = "onbuild"
+  args = {
+    MAVEN_VERSION = MAVEN_VERSION
+    JDK_VERSION   = jdk
+    BUILD_DATE    = BUILD_DATE
+  }
+  tags = tags("maven", "${MAVEN_VERSION}-eclipse-temurin-${jdk}-noble-onbuild")
+}
+
+target "_python" {
+  inherits = ["_common"]
+  context  = "python"
+  contexts = PYTHON_EXTENSION_WHEEL_CONTEXT == "" ? {} : { "wheel-context" = PYTHON_EXTENSION_WHEEL_CONTEXT }
+  args = {
+    BUILD_DATE               = BUILD_DATE
+    PYTHON_EXTENSION_SOURCE  = PYTHON_EXTENSION_WHEEL_CONTEXT == "" ? "release-wheel" : "local-wheel"
+    PYTHON_EXTENSION_VERSION = PYTHON_EXTENSION_VERSION
+    PYTHON_EXTENSION_SHA256  = PYTHON_EXTENSION_SHA256
+  }
+}
+
+target "python-runtime" {
+  name     = "python-${replace(version, ".", "-")}"
+  matrix   = { version = PYTHON_VERSIONS }
+  inherits = ["_python"]
+  args = {
+    BASE_IMAGE = "python:${version}-slim-bookworm"
+  }
+  tags = tags("python", "${version}-slim-bookworm")
+}
+
+target "python-fastapi" {
+  name     = "uvicorn-gunicorn-fastapi-${replace(version, ".", "-")}"
+  matrix   = { version = PYTHON_VERSIONS }
+  inherits = ["_python"]
+  args = {
+    BASE_IMAGE = "tiangolo/uvicorn-gunicorn-fastapi:python${version}"
+    APP_USER   = "root"
+  }
+  tags = tags("uvicorn-gunicorn-fastapi", "python${version}")
 }

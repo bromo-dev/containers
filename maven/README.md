@@ -43,6 +43,21 @@ RUN --mount=type=secret,id=maven_settings,target=/root/.m2/settings.xml \
 
 with `docker build --secret id=maven_settings,src=settings.xml …`.
 
+## ONBUILD
+
+The `-onbuild` tag packages the service build context and places its JAR at `/app/app.jar`.
+
+```dockerfile
+FROM ghcr.io/bromo-dev/maven:3.9-eclipse-temurin-21-noble-onbuild AS build
+FROM ghcr.io/bromo-dev/eclipse-temurin:21-jre-noble
+COPY --from=build /app/app.jar /app/app.jar
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+```
+
+Build arguments `MODULE`, `MAVEN_GOALS`, and `JAR` select the reactor module, Maven command, and the
+output JAR glob under that module's `target/`. Pass private settings as the `maven_settings` build
+secret and exclude them from the build context.
+
 ## Strict checksums
 
 `--strict-checksums` turns Maven's checksum warning into a failure. If a build fails with

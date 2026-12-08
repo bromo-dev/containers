@@ -56,6 +56,11 @@ environment variables of the image, so a deployment's variable of the same name 
 | `BROMO_OTEL_PROPAGATION_EXCLUDED_HOSTS` | unset | hosts that must get no trace headers, such as partners' APIs |
 | `OTEL_JAVAAGENT_ENABLED` | `true` | `false` turns the agent off |
 
+The deployment can supply `OTEL_SERVICE_NAME_PREFIX` from its shared ConfigMap. This requires a
+Bromo Java extension release containing the service-name resource customizer. After pinning such
+a release in Bake, the extension prefixes detected names such as `spring.application.name`.
+Explicit service-name overrides take precedence.
+
 Do not attach the agent again with `-javaagent` in `JAVA_TOOL_OPTIONS`. Its version is the
 `autoinstrumentation-java` tag in [`docker-bake.hcl`](../docker-bake.hcl); the image label
 `org.opencontainers.image.description` names it.
@@ -69,12 +74,9 @@ One file each for JVM options and for security properties, at two levels:
 | **Baseline**, every service | [`jvm/defaults.args`](jvm/defaults.args) | [`jvm/security.properties`](jvm/security.properties), appended to the JDK's `java.security` |
 | **The service**, its one way to customize | `/etc/java/service.args`, read after the baseline: may override it | `/etc/java/service.security`, loaded on top, key by key: may override it |
 
-Both service files are empty in this image ([`jvm/service.args`](jvm/service.args),
-[`jvm/service.security`](jvm/service.security)). A service replaces them in its Dockerfile
-(`COPY jvm/service.args /etc/java/service.args`), or without a rebuild by mounting a ConfigMap at the
-same path. That is the one interface: no `JDK_JAVA_OPTIONS`, no options in `ENTRYPOINT`, no
-`-Djava.security.properties` of its own. After copying its files, a service checks them in its own
-build with `RUN java -version`.
+The image supplies empty service files ([`jvm/service.args`](jvm/service.args),
+[`jvm/service.security`](jvm/service.security)). Use a ConfigMap to mount service overrides at the same
+paths. Verify the mounted options with `java -version` in the running container.
 
 How it is wired:
 

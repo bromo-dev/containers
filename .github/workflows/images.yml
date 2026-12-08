@@ -1,8 +1,5 @@
 name: images
 
-# Builds every image (docker-bake.hcl), checks it (test/smoke.sh) and scans it for vulnerabilities; on
-# main, weekly and on demand, also pushes it to ghcr.io for linux/amd64 and linux/arm64. The weekly run
-# takes the upstream images' and Ubuntu's latest patches into the floating tags.
 on:
   push:
     branches: [main]
@@ -11,62 +8,45 @@ on:
     - cron: "0 3 * * 1"
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 concurrency:
   group: images-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  TRIVY_IMAGE: aquasec/trivy:0.77.0
-
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - name: Build
-        run: BUILD_DATE="$(date -u +%Y%m%d)" docker buildx bake --load
-      - name: Smoke test
-        run: test/smoke.sh
-      # Fixed HIGH and CRITICAL findings fail the run; exceptions go in .trivyignore.yaml, with an expiry.
-      - name: Scan
-        # Every image is scanned, then the step fails if any had a finding: one image does not hide another's.
-        run: |
-          failed=""
-          for image in $(docker buildx bake --print 2>/dev/null | jq -r '.target[].tags[0]'); do
-            echo "::group::${image}"
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
-              -v "$PWD/.trivyignore.yaml:/ignore.yaml:ro" \
-              "${TRIVY_IMAGE}" image --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL \
-              --ignorefile /ignore.yaml --exit-code 1 "${image}" || failed="${failed} ${image}"
-            echo "::endgroup::"
-          done
-          if [ -n "${failed}" ]; then
-            echo "::error::vulnerabilities in:${failed}"
-            exit 1
-          fi
-
-  push:
-    needs: check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+  java:
     permissions:
       contents: read
       packages: write
+    uses: ./.github/workflows/build-images.yml
+    with:
+      bake-group: default
+  python-targets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      targets: ${{ steps.bake.outputs.targets }}
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-      # Floating and dated tags, both platforms, with a provenance attestation and an SBOM.
-      - name: Build and push
+      - id: bake
         run: |
-          BUILD_DATE="$(date -u +%Y%m%d)" docker buildx bake --push \
-            --set '*.platform=linux/amd64,linux/arm64' --provenance mode=max --sbom true
+          targets=$(docker buildx bake --print python | jq -ce '
+            .target | to_entries | map(select(
+              (.value.args.PYTHON_EXTENSION_VERSION | length > 0)
+              and (.value.args.PYTHON_EXTENSION_SHA256 | test("^[0-9a-f]{64}$"))
+            )) | map(.key)')
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+  python:
+    needs: python-targets
+    if: needs.python-targets.outputs.targets != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.python-targets.outputs.targets) }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-images.yml
+    with:
+      bake-group: ${{ matrix.target }}
