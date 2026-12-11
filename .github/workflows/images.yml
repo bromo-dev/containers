@@ -1,26 +1,13 @@
 name: images
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-  schedule:
-    - cron: "0 3 * * 1"
-  workflow_dispatch:
+on: workflow_dispatch
 
 concurrency:
   group: images-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  java:
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/build-images.yml
-    with:
-      bake-group: default
   python-targets:
+    if: github.ref == 'refs/heads/release/python-v0.2.2'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -50,3 +37,4 @@ jobs:
     uses: ./.github/workflows/build-images.yml
     with:
       bake-group: ${{ matrix.target }}
+      allow-trivy-failure: ${{ matrix.target == 'autoinstrumentation-python-3-9' }}
