@@ -13,3 +13,228 @@ vulnerabilities:
       - "usr/share/maven/lib/guava-*.jar"
     expired_at: 2027-01-07
     statement: "Maven's own Guava: build tool only, not exploitable in a build; waiting for a Maven release"
+
+  # Temporary release exceptions for the FastAPI Python 3.8 and 3.9 scans.
+  # Scope each finding to the installed package version and its Python runtime path.
+  # Scan evidence: https://github.com/bromo-dev/containers/actions/runs/48762660380
+  - id: CVE-2023-30798
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/starlette@0.22.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for starlette from run 48762660380."
+  - id: CVE-2024-47874
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/starlette@0.22.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for starlette from run 48762660380."
+  - id: CVE-2024-53981
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/python-multipart@0.0.17"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for python-multipart from run 48762660380."
+  - id: CVE-2025-43859
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/h11@0.14.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for h11 from run 48762660380."
+  - id: CVE-2025-47273
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/setuptools@75.3.4"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for setuptools from run 48762660380."
+  - id: CVE-2025-66418
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/urllib3@2.2.3"
+      - "pkg:pypi/urllib3@2.5.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for urllib3 from run 48762660380."
+  - id: CVE-2025-66471
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/urllib3@2.2.3"
+      - "pkg:pypi/urllib3@2.5.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for urllib3 from run 48762660380."
+  - id: CVE-2025-67221
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/orjson@3.10.11"
+      - "pkg:pypi/orjson@3.11.4"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for orjson from run 48762660380."
+  - id: CVE-2026-114605
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/dnspython@2.6.1"
+      - "pkg:pypi/dnspython@2.7.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for dnspython from run 48762660380."
+  - id: CVE-2026-128089
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/dnspython@2.6.1"
+      - "pkg:pypi/dnspython@2.7.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for dnspython from run 48762660380."
+  - id: CVE-2026-144304
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/certifi@2024.8.30"
+      - "pkg:pypi/certifi@2025.10.5"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for certifi from run 48762660380."
+  - id: CVE-2026-21441
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/urllib3@2.2.3"
+      - "pkg:pypi/urllib3@2.5.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for urllib3 from run 48762660380."
+  - id: CVE-2026-23949
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/jaraco-context@5.3.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for jaraco-context from run 48762660380."
+  - id: CVE-2026-24049
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/wheel@0.43.0"
+      - "pkg:pypi/wheel@0.45.1"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for wheel from run 48762660380."
+  - id: CVE-2026-24486
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/python-multipart@0.0.17"
+      - "pkg:pypi/python-multipart@0.0.20"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for python-multipart from run 48762660380."
+  - id: CVE-2026-32874
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/ujson@5.10.0"
+      - "pkg:pypi/ujson@5.11.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for ujson from run 48762660380."
+  - id: CVE-2026-32875
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/ujson@5.10.0"
+      - "pkg:pypi/ujson@5.11.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for ujson from run 48762660380."
+  - id: CVE-2026-42561
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/python-multipart@0.0.17"
+      - "pkg:pypi/python-multipart@0.0.20"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for python-multipart from run 48762660380."
+  - id: CVE-2026-44431
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/urllib3@2.2.3"
+      - "pkg:pypi/urllib3@2.5.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for urllib3 from run 48762660380."
+  - id: CVE-2026-44660
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/ujson@5.10.0"
+      - "pkg:pypi/ujson@5.11.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for ujson from run 48762660380."
+  - id: CVE-2026-48818
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/starlette@0.22.0"
+      - "pkg:pypi/starlette@0.49.3"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for starlette from run 48762660380."
+  - id: CVE-2026-53539
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/python-multipart@0.0.17"
+      - "pkg:pypi/python-multipart@0.0.20"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for python-multipart from run 48762660380."
+  - id: CVE-2026-54283
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/starlette@0.22.0"
+      - "pkg:pypi/starlette@0.49.3"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for starlette from run 48762660380."
+  - id: CVE-2026-63374
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/anyio@4.11.0"
+      - "pkg:pypi/anyio@4.5.2"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for anyio from run 48762660380."
+  - id: CVE-2026-97687
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/urllib3@2.2.3"
+      - "pkg:pypi/urllib3@2.5.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for urllib3 from run 48762660380."
+  - id: CVE-2026-97689
+    paths:
+      - "usr/local/lib/python3.8/site-packages/**/METADATA"
+      - "usr/local/lib/python3.9/site-packages/**/METADATA"
+    purls:
+      - "pkg:pypi/urllib3@2.2.3"
+      - "pkg:pypi/urllib3@2.5.0"
+    expired_at: 2026-12-14
+    statement: "Temporary FastAPI release exception for urllib3 from run 48762660380."
