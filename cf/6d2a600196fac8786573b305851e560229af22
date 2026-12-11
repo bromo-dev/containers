@@ -1,0 +1,19 @@
+.trivyignore.yaml
+  s_143e8747e8b680::t_44426acc3042db 16-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cf6d2a600196fac8786573b305851e560229af22",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
