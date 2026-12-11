@@ -119,9 +119,9 @@ vulnerabilities:
     paths:
       - "usr/local/lib/python3.8/site-packages/**/METADATA"
     purls:
-      - "pkg:pypi/jaraco-context@5.3.0"
+      - "pkg:pypi/jaraco.context@5.3.0"
     expired_at: 2026-12-14
-    statement: "Temporary FastAPI release exception for jaraco-context from run 48762660380."
+    statement: "Temporary FastAPI release exception for jaraco.context from run 48762660380."
   - id: CVE-2026-24049
     paths:
       - "usr/local/lib/python3.8/site-packages/**/METADATA"
