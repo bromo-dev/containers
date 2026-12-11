@@ -1,0 +1,21 @@
+.github/workflows/images.yml
+  s_143e8747e8b680::t_e2267c6f13a6d9 3,10,40
+.github/workflows/build-images.yml
+  s_143e8747e8b680::t_e2267c6f13a6d9 9-11,38,59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cd1640ca4407b065295eb937075b26854e04b2cd",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
