@@ -50,10 +50,10 @@ variable "PYTHON_VERSIONS" {
 # bromo-otel-python-extension, from its GitHub release python/v<version>: the wheel's checksum is in
 # that release's SHA256SUMS.
 variable "PYTHON_EXTENSION_VERSION" {
-  default = "0.2.1"
+  default = "0.2.2"
 }
 variable "PYTHON_EXTENSION_SHA256" {
-  default = "225c573f9824c12288c92acf843e70dc3c6a8cfbe47dacab9fc16ee2a5e58894"
+  default = "01966e6d43bd6f9eb9bd04fe39edce603aa28c25ea7abc3758c0567556d10962"
 }
 variable "PYTHON_EXTENSION_WHEEL_CONTEXT" {
   default = ""
