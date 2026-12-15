@@ -13,3 +13,12 @@ vulnerabilities:
       - "usr/share/maven/lib/guava-*.jar"
     expired_at: 2027-01-07
     statement: "Maven's own Guava: build tool only, not exploitable in a build; waiting for a Maven release"
+
+  # pip's embedded SBOM lists setuptools 70.3.0 for the vendored pkg_resources module.
+  # The affected package_index module is absent from pip. The Python image installs a patched setuptools.
+  # https://github.com/pypa/pip/issues/14031
+  - id: CVE-2025-47273
+    purls:
+      - "pkg:pypi/setuptools@70.3.0"
+    expired_at: 2027-01-07
+    statement: "False positive for pip's vendored pkg_resources, which does not include setuptools.package_index."

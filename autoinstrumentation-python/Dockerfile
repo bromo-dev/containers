@@ -30,10 +30,10 @@ ENV TZ=Asia/Jakarta \
 
 COPY --from=extension / /tmp/bromo-extension/
 RUN set -eu; \
-    python -m pip install --upgrade pip setuptools wheel; \
+    python -m pip install --upgrade pip 'setuptools>=78.1.1' wheel; \
     python -m pip install --no-deps /tmp/bromo-extension/*.whl; \
     requirements=$(python -m bromo_otel.autostart requirements); \
-    python -m pip install -r "${requirements}"; \
+    python -m pip install -r "${requirements}" 'setuptools>=78.1.1'; \
     python -m pip check; \
     python -m bromo_otel.autostart install; \
     rm -r /tmp/bromo-extension
