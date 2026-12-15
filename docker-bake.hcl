@@ -43,17 +43,13 @@ variable "EXTENSION_SHA256" {
   default = "4a20f4bd94a23ce4dd412b5dd85c64eebe36d016c28dae73c31e5b2a03c2ff51"
 }
 
-variable "PYTHON_VERSIONS" {
-  default = ["3.8", "3.9"]
-}
-
 # bromo-otel-python-extension, from its GitHub release python/v<version>: the wheel's checksum is in
 # that release's SHA256SUMS.
 variable "PYTHON_EXTENSION_VERSION" {
-  default = "0.2.2"
+  default = "0.2.4"
 }
 variable "PYTHON_EXTENSION_SHA256" {
-  default = "01966e6d43bd6f9eb9bd04fe39edce603aa28c25ea7abc3758c0567556d10962"
+  default = "97abe829e86c6ad9017ef1a1b5a77632239830c5f3a21b5173c7a8859095c3d8"
 }
 variable "PYTHON_EXTENSION_WHEEL_CONTEXT" {
   default = ""
@@ -69,7 +65,7 @@ group "default" {
 }
 
 group "python" {
-  targets = ["autoinstrumentation-python", "python-fastapi"]
+  targets = ["autoinstrumentation-python-3-14"]
 }
 
 target "_common" {
@@ -136,7 +132,7 @@ target "maven-onbuild" {
   tags = tags("maven", "${MAVEN_VERSION}-eclipse-temurin-${jdk}-noble-onbuild")
 }
 
-target "_python" {
+target "autoinstrumentation-python-3-14" {
   inherits = ["_common"]
   context  = "autoinstrumentation-python"
   contexts = PYTHON_EXTENSION_WHEEL_CONTEXT == "" ? {} : { "wheel-context" = PYTHON_EXTENSION_WHEEL_CONTEXT }
@@ -146,25 +142,5 @@ target "_python" {
     PYTHON_EXTENSION_VERSION = PYTHON_EXTENSION_VERSION
     PYTHON_EXTENSION_SHA256  = PYTHON_EXTENSION_SHA256
   }
-}
-
-target "autoinstrumentation-python" {
-  name     = "autoinstrumentation-python-${replace(version, ".", "-")}"
-  matrix   = { version = PYTHON_VERSIONS }
-  inherits = ["_python"]
-  args = {
-    BASE_IMAGE = "python:${version}-slim-bookworm"
-  }
-  tags = tags("autoinstrumentation-python", "${version}-slim-bookworm")
-}
-
-target "python-fastapi" {
-  name     = "uvicorn-gunicorn-fastapi-${replace(version, ".", "-")}"
-  matrix   = { version = PYTHON_VERSIONS }
-  inherits = ["_python"]
-  args = {
-    BASE_IMAGE = "tiangolo/uvicorn-gunicorn-fastapi:python${version}"
-    APP_USER   = "root"
-  }
-  tags = tags("uvicorn-gunicorn-fastapi", "python${version}")
+  tags = tags("autoinstrumentation-python", "3.14-slim-bookworm")
 }

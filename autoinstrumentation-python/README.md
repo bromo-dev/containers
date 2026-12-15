@@ -1,28 +1,32 @@
 # autoinstrumentation-python
 
-`ghcr.io/bromo-dev/autoinstrumentation-python:3.9-slim-bookworm` runs as UID/GID 10001. For services using
-the Tiangolo FastAPI image, `ghcr.io/bromo-dev/uvicorn-gunicorn-fastapi:python3.9` retains
-the upstream `/start.sh`, Gunicorn/Uvicorn workers and port configuration.
-
-Both install the checksum-pinned Bromo Python wheel and use its setup command to configure the
-interpreter. See the [Bromo Python extension](https://github.com/bromo-dev/bromo-otel-extensions/tree/main/python)
+The `python` Bake group builds `ghcr.io/bromo-dev/autoinstrumentation-python:3.14-slim-bookworm`.
+The image uses `/app`, runs as UID/GID 10001, and sets `TZ=Asia/Jakarta`. It installs the
+checksum-pinned Bromo wheel and its Python 3.14 runtime profile. See the
+[Bromo Python extension](https://github.com/bromo-dev/bromo-otel-extensions/tree/main/python)
 for the ConfigMap, service naming, propagation and logging configuration.
-The `python` Bake group builds these variants for Python 3.8 and 3.9. Both runtimes are EOL.
-Trivy blocks publishing when there are fixable HIGH or CRITICAL vulnerabilities. In particular,
-legacy FastAPI tags may build locally and remain blocked from release.
+
+Services migrating from the FastAPI image install their framework and server dependencies
+in the service image and declare their startup command there or in their deployment config.
+For example, a service with FastAPI and Uvicorn installed can use
+`CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]`.
+When using the Uvicorn CLI, include `click` in `OTEL_PYTHON_DISABLED_INSTRUMENTATIONS`
+so inbound requests can start from their propagated trace context.
 
 ## Build
 
-For a local build, create the wheel from the sibling extension checkout in an empty directory
-and point Bake at that directory:
+For a local build, build the wheel from the sibling extension's source distribution and point
+Bake at a directory containing that wheel:
 
 ```shell
-wheel_dir=$(mktemp -d)
-uv build --wheel --out-dir "$wheel_dir" ../bromo-otel-extensions/python
-PYTHON_EXTENSION_WHEEL_CONTEXT="$wheel_dir" docker buildx bake --load autoinstrumentation-python-3-9
-test/python-smoke.sh ghcr.io/bromo-dev/autoinstrumentation-python:3.9-slim-bookworm
+artifact_dir=$(mktemp -d)
+uv build --python 3.14 --out-dir "$artifact_dir" ../bromo-otel-extensions/python
+mkdir "$artifact_dir/wheel"
+mv "$artifact_dir"/*.whl "$artifact_dir/wheel/"
+PYTHON_EXTENSION_WHEEL_CONTEXT="$artifact_dir/wheel" docker buildx bake --load python
+test/python-smoke.sh ghcr.io/bromo-dev/autoinstrumentation-python:3.14-slim-bookworm
 ```
 
 For publication, pin the GitHub release version and the wheel's SHA-256 in
 [`docker-bake.hcl`](../docker-bake.hcl). The release wheel must include the `bromo_otel.autostart`
-module. CI enables Python release jobs after these pins are populated.
+module and the Python 3.14 runtime profile. CI enables Python release jobs after both pins are populated.

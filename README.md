@@ -15,8 +15,7 @@ FROM ghcr.io/bromo-dev/eclipse-temurin:21-jre-noble  # after: same tag
 | [`ghcr.io/bromo-dev/eclipse-temurin`](eclipse-temurin) | `eclipse-temurin:<jdk>-jre-noble` | Ubuntu security updates, a non-root user, a JVM baseline, and the OpenTelemetry Java agent with [bromo-otel-java-extension](https://github.com/bromo-dev/bromo-otel-extensions), on for context propagation only |
 | [`ghcr.io/bromo-dev/maven`](maven) | `maven:3.9-eclipse-temurin-<jdk>-noble` | Ubuntu security updates, strict checksums |
 | [`ghcr.io/bromo-dev/autoinstrumentation-java`](autoinstrumentation-java) | the OpenTelemetry Java agent release (as the [OpenTelemetry Operator's image](https://github.com/open-telemetry/opentelemetry-operator)) | bromo-otel-java-extension, next to the agent in `/otel` |
-| [`ghcr.io/bromo-dev/autoinstrumentation-python`](autoinstrumentation-python) | `python:<version>-slim-bookworm` | non-root Python with OpenTelemetry auto-instrumentation |
-| [`ghcr.io/bromo-dev/uvicorn-gunicorn-fastapi`](autoinstrumentation-python) | `tiangolo/uvicorn-gunicorn-fastapi:python<version>` | OpenTelemetry auto-instrumentation, with the upstream startup script |
+| [`ghcr.io/bromo-dev/autoinstrumentation-python`](autoinstrumentation-python) | `python:3.14-slim-bookworm` | non-root Python with OpenTelemetry auto-instrumentation |
 
 JDK versions: `17`, `21`, `25`. Platforms: `linux/amd64`, `linux/arm64`.
 

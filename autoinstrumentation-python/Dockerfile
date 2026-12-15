@@ -1,6 +1,5 @@
 # syntax=docker/dockerfile:1
 
-ARG BASE_IMAGE=python:3.9-slim-bookworm
 ARG PYTHON_EXTENSION_SOURCE=release-wheel
 
 FROM scratch AS release-wheel
@@ -15,7 +14,7 @@ COPY --from=wheel-context / /
 
 FROM ${PYTHON_EXTENSION_SOURCE} AS extension
 
-FROM ${BASE_IMAGE}
+FROM python:3.14-slim-bookworm
 ARG BUILD_DATE
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
@@ -39,12 +38,10 @@ RUN set -eu; \
     python -m bromo_otel.autostart install; \
     rm -r /tmp/bromo-extension
 
-# The FastAPI variant keeps the upstream startup script, port and user.
-ARG APP_USER=10001:10001
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --home-dir /app --no-create-home app \
     && mkdir -p -m 0755 /app \
     && mkdir -p -m 0750 /app/logs && chown app:app /app/logs
 
 WORKDIR /app
-USER ${APP_USER}
+USER 10001:10001
