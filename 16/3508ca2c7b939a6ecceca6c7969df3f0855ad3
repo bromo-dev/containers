@@ -1,0 +1,21 @@
+.trivyignore.yaml
+  s_143e8747e8b680::t_a427618d0e34bb 16-24
+autoinstrumentation-python/Dockerfile
+  s_143e8747e8b680::t_a427618d0e34bb 33,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "163508ca2c7b939a6ecceca6c7969df3f0855ad3",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
