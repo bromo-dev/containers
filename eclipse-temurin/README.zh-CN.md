@@ -8,7 +8,7 @@
 |---|---|
 | 基础镜像 | `eclipse-temurin:<jdk>-jre-noble`（Ubuntu 24.04），每次构建时打上 Ubuntu 安全补丁（`apt-get upgrade`） |
 | 用户 | `app`，uid 和 gid 都是 `10001`。工作目录 `/app` 和服务的 jar 归 root 所有：进程能读自己的代码，但不能替换。只能写 `/app/logs`（相对路径 `logs/`）和 `/tmp` |
-| JVM 基线 | [`jvm/defaults.args`](jvm/defaults.args) 和 [`jvm/security.properties`](jvm/security.properties)，见下文。目前：堆内存为容器内存的 75% |
+| JVM 基线 | [`jvm/defaults.args`](jvm/defaults.args) 和 [`jvm/security.properties`](jvm/security.properties)，见下文。目前：堆内存为容器内存的 60%，发生 Java `OutOfMemoryError` 时退出进程，JVM 崩溃报告（`hs_err`）输出到 stderr |
 | 已删除 | `jwebserver`、`jrunscript`、`rmiregistry`（JRE 本来就没有 `jshell` 和 `javac`） |
 | Agent | `/otel/opentelemetry-javaagent.jar` 和 `/otel/bromo-otel-java-extension.jar`，来自 [`autoinstrumentation-java`](../autoinstrumentation-java)；默认开启，只做上下文传播 |
 | 时区 | UTC，和上游一致；需要其他时区时，在部署里设置 `TZ` |

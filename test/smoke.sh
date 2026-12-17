@@ -29,7 +29,14 @@ for jdk in "$@"; do
   # The baseline is in force and a deployment's JAVA_TOOL_OPTIONS cannot change it.
   heap=$(docker run --rm -e OTEL_JAVAAGENT_ENABLED=false -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=50 \
     --entrypoint java "${image}" -XX:+PrintFlagsFinal -version 2>/dev/null | awk '$2 == "MaxRAMPercentage" {print $4}')
-  [ "${heap}" = "75.000000" ] || fail "${image}: MaxRAMPercentage is ${heap}, not 75"
+  [ "${heap}" = "60.000000" ] || fail "${image}: MaxRAMPercentage is ${heap}, not 60"
+  flags=$(docker run --rm -e OTEL_JAVAAGENT_ENABLED=false \
+    -e JAVA_TOOL_OPTIONS="-XX:-ExitOnOutOfMemoryError -XX:-ErrorFileToStderr" \
+    --entrypoint java "${image}" -XX:+PrintFlagsFinal -version 2>/dev/null)
+  for flag in ExitOnOutOfMemoryError ErrorFileToStderr; do
+    value=$(echo "${flags}" | awk -v flag="${flag}" '$2 == flag {print $4}')
+    [ "${value}" = "true" ] || fail "${image}: ${flag} is ${value}, not true"
+  done
 
   # The agent can be switched off. It still logs its version, then installs nothing: no extension.
   out=$(docker run --rm -e OTEL_JAVAAGENT_ENABLED=false -e BROMO_OTEL_PROPAGATION_EXCLUDED_HOSTS=partner.example \

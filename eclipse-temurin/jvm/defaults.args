@@ -11,8 +11,19 @@
 # One option per line; `#` starts a comment. The image build runs `java -version` with this file:
 # a mistyped option fails the build, not the services.
 
-# Heap from the container's memory limit (the JVM default is 25%).
--XX:MaxRAMPercentage=75.0
+# Maximum heap, from the container's memory limit (the JVM default is 25%). The other 40% is for what
+# lives outside the heap: metaspace, code cache, thread stacks, direct buffers, GC, and the
+# OpenTelemetry agent. That part hardly shrinks with the limit: a service with a small limit (512Mi)
+# may need a lower value in its service.args, one with a large limit can afford a higher one.
+-XX:MaxRAMPercentage=60.0
+
+# Exit on a Java OutOfMemoryError, so that Kubernetes restarts the service. Without it the JVM may
+# live on with some of its threads dead, and still pass its health checks.
+-XX:+ExitOnOutOfMemoryError
+
+# The report of a JVM crash (hs_err) goes to stderr, so it is in the container's logs. By default it is
+# a file in the working directory, which the service cannot write, or in /tmp, lost with the container.
+-XX:+ErrorFileToStderr
 
 # The OpenTelemetry agent with bromo-otel-java-extension, in /otel. Its settings are environment
 # variables in the Dockerfile. Off: OTEL_JAVAAGENT_ENABLED=false in the deployment, or

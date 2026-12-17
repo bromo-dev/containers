@@ -10,7 +10,7 @@ a Java service. Not an official Eclipse Temurin image.
 |---|---|
 | Base | `eclipse-temurin:<jdk>-jre-noble` (Ubuntu 24.04), plus Ubuntu's security updates (`apt-get upgrade` at each build) |
 | User | `app`, uid and gid `10001`. Workdir `/app` and the service's jar belong to root: the process reads its code but cannot replace it. It writes only to `/app/logs` (a relative `logs/`) and `/tmp` |
-| JVM baseline | [`jvm/defaults.args`](jvm/defaults.args) and [`jvm/security.properties`](jvm/security.properties), see below. Today: heap at 75% of the container's memory |
+| JVM baseline | [`jvm/defaults.args`](jvm/defaults.args) and [`jvm/security.properties`](jvm/security.properties), see below. Today: heap at 60% of the container's memory, exit on a Java `OutOfMemoryError`, JVM crash reports (`hs_err`) on stderr |
 | Removed | `jwebserver`, `jrunscript`, `rmiregistry` (the JRE has no `jshell` or `javac` to begin with) |
 | Agent | `/otel/opentelemetry-javaagent.jar` and `/otel/bromo-otel-java-extension.jar`, from [`autoinstrumentation-java`](../autoinstrumentation-java); on, for context propagation only |
 | Time zone | UTC, as upstream: set `TZ` in the deployment for another |
