@@ -1,0 +1,19 @@
+docker-bake.hcl
+  s_143e8747e8b680::t_aa5446cbc176d6 49,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6c62460077fcc4e8d34b51597c32f233c3eef98c",
+  "prompts": {},
+  "sessions": {
+    "s_143e8747e8b680": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23fb8-5388-7b61-ba83-7996b92b1f5c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
