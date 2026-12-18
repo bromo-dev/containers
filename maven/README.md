@@ -12,7 +12,7 @@ of a Java service. Not an official Apache Maven image.
 | Maven | `MAVEN_ARGS=--batch-mode --no-transfer-progress --strict-checksums`: CI-friendly output; a dependency whose checksum does not match, or that comes without one, fails the build |
 | Credentials | none: repository settings are passed at build time, never baked in |
 
-JDK versions: `17`, `21`, `25`. Runs as root, like upstream: it is a build stage, never deployed.
+JDK versions: `8`, `17`, `21`, `25`. Runs as root, like upstream: it is a build stage, never deployed.
 
 ## Tags
 

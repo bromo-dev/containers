@@ -17,7 +17,7 @@ FROM ghcr.io/bromo-dev/eclipse-temurin:21-jre-noble  # after: same tag
 | [`ghcr.io/bromo-dev/autoinstrumentation-java`](autoinstrumentation-java) | the OpenTelemetry Java agent release (as the [OpenTelemetry Operator's image](https://github.com/open-telemetry/opentelemetry-operator)) | bromo-otel-java-extension, next to the agent in `/otel` |
 | [`ghcr.io/bromo-dev/autoinstrumentation-python`](autoinstrumentation-python) | `python:3.14-slim-bookworm` | non-root Python with OpenTelemetry auto-instrumentation |
 
-JDK versions: `17`, `21`, `25`. Platforms: `linux/amd64`, `linux/arm64`.
+JDK versions: `8`, `17`, `21`, `25`. Platforms: `linux/amd64`, `linux/arm64`.
 
 **Not official images.** They are built from, but are not, the official images of Eclipse Temurin,
 Apache Maven and OpenTelemetry, and are not endorsed by those projects (see [NOTICE](NOTICE) for the

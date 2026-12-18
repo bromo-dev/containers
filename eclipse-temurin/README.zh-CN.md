@@ -13,7 +13,7 @@
 | Agent | `/otel/opentelemetry-javaagent.jar` 和 `/otel/bromo-otel-java-extension.jar`，来自 [`autoinstrumentation-java`](../autoinstrumentation-java)；默认开启，只做上下文传播 |
 | 时区 | UTC，和上游一致；需要其他时区时，在部署里设置 `TZ` |
 
-JDK 版本：`17`、`21`、`25`。和上游不同，镜像没有默认启动命令：由服务自己设置 `ENTRYPOINT`。
+JDK 版本：`8`、`17`、`21`、`25`。和上游不同，镜像没有默认启动命令：由服务自己设置 `ENTRYPOINT`。
 
 ## Tag
 
@@ -93,7 +93,8 @@ JVM 参数和安全属性各有一个文件，分两级：
 
 | 机制 | 承载内容 | 优先级 |
 |---|---|---|
-| `JDK_JAVA_OPTIONS="@/etc/java/defaults.args @/etc/java/service.args"`，由镜像设置 | 先基线参数，再服务的参数 | 高于 `JAVA_TOOL_OPTIONS`：部署里的 `JAVA_TOOL_OPTIONS` 改不了这两者 |
+| Java 8 的 [启动脚本](java8.sh) | 依次读取 defaults.args 和 service.args，每行一个参数，无需加引号 | 高于 `JAVA_TOOL_OPTIONS`，低于命令行参数。Java 8 忽略 `JDK_JAVA_OPTIONS` |
+| Java 17+ `JDK_JAVA_OPTIONS="@/etc/java/defaults.args @/etc/java/service.args"`，由镜像设置 | 先基线参数，再服务的参数 | 高于 `JAVA_TOOL_OPTIONS`：部署里的 `JAVA_TOOL_OPTIONS` 改不了这两者 |
 | `-Djava.security.properties=/etc/java/service.security`，`defaults.args` 里的一行 | 服务的安全属性 | 逐个 key 高于 JDK 和基线的值。没有环境变量能改安全属性 |
 | `_JAVA_OPTIONS`，[`Dockerfile`](Dockerfile) 里一行注释掉的 `ENV` | 紧急情况下必须在所有地方生效的参数 | 高于一切，包括服务自己的文件。没有文件形式 |
 

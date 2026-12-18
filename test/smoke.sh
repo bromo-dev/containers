@@ -2,15 +2,19 @@
 # Checks the images built by `docker buildx bake --load`, as a user of them would see them. Exits 1 on
 # the first difference.
 #
-#   test/smoke.sh [jdk ...]     default: 17 21 25
+#   test/smoke.sh [jdk ...]     default: 8 17 21 25
 set -eu
 registry="${REGISTRY:-ghcr.io/bromo-dev}"
 maven_version="${MAVEN_VERSION:-3.9}"
-[ "$#" -gt 0 ] || set -- 17 21 25
+[ "$#" -gt 0 ] || set -- 8 17 21 25
 
 fail() { echo "smoke: FAILED: $*" >&2; exit 1; }
 
 for jdk in "$@"; do
+  version="${jdk}"
+  if [ "${jdk}" = 8 ]; then
+    version=1.8
+  fi
   image="${registry}/eclipse-temurin:${jdk}-jre-noble"
   echo "smoke: ${image}"
 
@@ -24,10 +28,10 @@ for jdk in "$@"; do
   echo "${out}" | grep -q "opentelemetry-javaagent - version: " || fail "${image}: the agent did not start: ${out}"
   echo "${out}" | grep -q "bromo-otel-java-extension: HTTP trace headers go to all hosts except \[partner.example\]" \
     || fail "${image}: the extension did not load: ${out}"
-  echo "${out}" | grep -q "openjdk version \"${jdk}" || fail "${image}: not JDK ${jdk}: ${out}"
+  echo "${out}" | grep -Fq "openjdk version \"${version}." || fail "${image}: not JDK ${jdk}: ${out}"
 
   # The baseline is in force and a deployment's JAVA_TOOL_OPTIONS cannot change it.
-  heap=$(docker run --rm -e OTEL_JAVAAGENT_ENABLED=false -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=50 \
+  heap=$(docker run --rm -e OTEL_JAVAAGENT_ENABLED=false -e JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=50.0 \
     --entrypoint java "${image}" -XX:+PrintFlagsFinal -version 2>/dev/null | awk '$2 == "MaxRAMPercentage" {print $4}')
   [ "${heap}" = "60.000000" ] || fail "${image}: MaxRAMPercentage is ${heap}, not 60"
   flags=$(docker run --rm -e OTEL_JAVAAGENT_ENABLED=false \
@@ -47,7 +51,7 @@ for jdk in "$@"; do
   echo "smoke: ${image}"
   out=$(docker run --rm "${image}" mvn -v 2>&1)
   echo "${out}" | grep -q "Apache Maven ${maven_version}" || fail "${image}: ${out}"
-  echo "${out}" | grep -q "Java version: ${jdk}" || fail "${image}: not JDK ${jdk}: ${out}"
+  echo "${out}" | grep -Fq "Java version: ${version}." || fail "${image}: not JDK ${jdk}: ${out}"
   [ "$(docker run --rm "${image}" sh -c 'echo "${MAVEN_ARGS}"')" = "--batch-mode --no-transfer-progress --strict-checksums" ] \
     || fail "${image}: MAVEN_ARGS"
 

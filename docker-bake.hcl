@@ -18,7 +18,7 @@ variable "BUILD_DATE" {
 
 # The JDK versions built, for eclipse-temurin and maven.
 variable "JDK_VERSIONS" {
-  default = ["17", "21", "25"]
+  default = ["8", "17", "21", "25"]
 }
 
 variable "MAVEN_VERSION" {
@@ -37,10 +37,10 @@ variable "AGENT_SHA256" {
 # bromo-otel-java-extension, from its GitHub release java/v<version>: the checksum is in that release's
 # SHA256SUMS.
 variable "EXTENSION_VERSION" {
-  default = "0.2.3"
+  default = "0.2.4"
 }
 variable "EXTENSION_SHA256" {
-  default = "c8bdf92ba7adbb84a90c172265c6045893163c3eeb365aa06e1a8bceeb3b8d1b"
+  default = "52cb7d27aa772cf3d8c3443f058aac68ba08c23a78e4e064fee5fd1c82c8bc0c"
 }
 
 # bromo-otel-python-extension, from its GitHub release python/v<version>: the wheel's checksum is in

@@ -14,6 +14,7 @@
 
 ARG JDK_VERSION=21
 FROM eclipse-temurin:${JDK_VERSION}-jre-noble
+ARG JDK_VERSION
 ARG AGENT_VERSION
 
 # Ubuntu's security updates, which the upstream image may not have yet. BUILD_DATE, passed by CI,
@@ -35,7 +36,7 @@ RUN groupadd --system --gid 10001 app \
 
 # The JVM configuration (jvm/, see README.md):
 #   the baseline, for every service
-#     jvm/defaults.args        JVM options, through JDK_JAVA_OPTIONS: a deployment's JAVA_TOOL_OPTIONS
+#     jvm/defaults.args        JVM options, through JDK_JAVA_OPTIONS or java8.sh: a deployment's JAVA_TOOL_OPTIONS
 #                              cannot change them
 #     jvm/security.properties  security properties, appended to the JDK's java.security: no environment
 #                              variable changes them
@@ -52,7 +53,16 @@ RUN mkdir -m 0755 /etc/java
 COPY --from=otel /otel /otel
 COPY --chmod=0644 jvm/defaults.args jvm/security.properties jvm/service.args jvm/service.security /etc/java/
 # Also removes tools no service needs at runtime: a file server, a script runner, an RMI registry.
-RUN cat /etc/java/security.properties >> "${JAVA_HOME}/conf/security/java.security" \
+RUN --mount=type=bind,source=java8.sh,target=/tmp/java8.sh \
+    set -eu; \
+    security_dir="${JAVA_HOME}/conf/security"; \
+    if [ "${JDK_VERSION}" = 8 ]; then \
+        security_dir="${JAVA_HOME}/lib/security"; \
+        mv "${JAVA_HOME}/bin/java" "${JAVA_HOME}/bin/java.real"; \
+        install -m 0755 /tmp/java8.sh "${JAVA_HOME}/bin/java"; \
+    fi; \
+    test -f "${security_dir}/java.security" \
+    && cat /etc/java/security.properties >> "${security_dir}/java.security" \
     && rm -f "${JAVA_HOME}/bin/jwebserver" "${JAVA_HOME}/bin/jrunscript" "${JAVA_HOME}/bin/rmiregistry"
 ENV JDK_JAVA_OPTIONS="@/etc/java/defaults.args @/etc/java/service.args"
 # The OpenTelemetry agent is on (-javaagent in jvm/defaults.args): it propagates traceparent and

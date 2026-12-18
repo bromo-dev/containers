@@ -10,7 +10,7 @@
 | Maven | `MAVEN_ARGS=--batch-mode --no-transfer-progress --strict-checksums`：输出适合 CI；依赖的 checksum 对不上或缺失时，构建直接失败 |
 | 凭证 | 镜像里没有：仓库配置在构建时传入，不打进镜像 |
 
-JDK 版本：`17`、`21`、`25`。和上游一样以 root 运行：它只用于构建阶段，不会被部署。
+JDK 版本：`8`、`17`、`21`、`25`。和上游一样以 root 运行：它只用于构建阶段，不会被部署。
 
 ## Tag
 

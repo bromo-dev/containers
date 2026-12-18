@@ -15,7 +15,7 @@ a Java service. Not an official Eclipse Temurin image.
 | Agent | `/otel/opentelemetry-javaagent.jar` and `/otel/bromo-otel-java-extension.jar`, from [`autoinstrumentation-java`](../autoinstrumentation-java); on, for context propagation only |
 | Time zone | UTC, as upstream: set `TZ` in the deployment for another |
 
-JDK versions: `17`, `21`, `25`. Unlike upstream, there is no default command: a service sets its
+JDK versions: `8`, `17`, `21`, `25`. Unlike upstream, there is no default command: a service sets its
 `ENTRYPOINT`.
 
 ## Tags
@@ -117,7 +117,8 @@ How it is wired:
 
 | Mechanism | Carries | Precedence |
 |---|---|---|
-| `JDK_JAVA_OPTIONS="@/etc/java/defaults.args @/etc/java/service.args"`, set by the image | baseline options, then the service's | above `JAVA_TOOL_OPTIONS`: a deployment's `JAVA_TOOL_OPTIONS` cannot change either |
+| [Java 8 launcher](java8.sh) | Reads defaults.args then service.args, one literal argument per line without surrounding quotes | Above `JAVA_TOOL_OPTIONS`, below command-line options. Java 8 ignores `JDK_JAVA_OPTIONS` |
+| Java 17+ `JDK_JAVA_OPTIONS="@/etc/java/defaults.args @/etc/java/service.args"`, set by the image | baseline options, then the service's | above `JAVA_TOOL_OPTIONS`: a deployment's `JAVA_TOOL_OPTIONS` cannot change either |
 | `-Djava.security.properties=/etc/java/service.security`, a line of `defaults.args` | the service's security properties | above the JDK's and the baseline's, per key. No environment variable changes security properties |
 | `_JAVA_OPTIONS`, `ENV` in the [`Dockerfile`](Dockerfile), commented out | an option that must hold everywhere, in an emergency | above everything, the service's files included. No file form |
 
