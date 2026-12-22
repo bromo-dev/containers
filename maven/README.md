@@ -120,8 +120,16 @@ COPY --from=build /app/app.jar /app/app.jar
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 ```
 
+A multi-module project needs no extra configuration: when the root has no JAR of its own, the whole
+reactor is built and the only executable JAR (with a `Main-Class` in its manifest) among the modules is
+used, for example `core/target/river.jar`. Library modules and JARs left by
+an earlier build are ignored. With none or several, the build
+fails and lists what it found: select one with `MODULE` or `JAR`. `MODULE=core` also builds only that
+module and the modules it depends on.
+
 Build arguments `MODULE`, `MAVEN_GOALS`, and `JAR` select the reactor module, Maven command, and the
-output JAR glob under that module's `target/`. Pass private settings as the `maven_settings` build
+output JAR glob under that module's `target/`
+(without `MODULE`, the root's `target/`, then every module's). Pass private settings as the `maven_settings` build
 secret and exclude them from the build context.
 
 ## Strict checksums

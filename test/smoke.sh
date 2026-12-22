@@ -6,6 +6,7 @@
 set -eu
 registry="${REGISTRY:-ghcr.io/bromo-dev}"
 maven_version="${MAVEN_VERSION:-3.9}"
+test_dir=$(cd "$(dirname "$0")" && pwd)
 [ "$#" -gt 0 ] || set -- 8 17 21 25
 
 fail() { echo "smoke: FAILED: $*" >&2; exit 1; }
@@ -60,5 +61,6 @@ for jdk in "$@"; do
     || fail "${image}: expected Maven ONBUILD instructions"
   docker run --rm "${image}" sh -c 'test -x /usr/local/bin/build-app && test -d /app' \
     || fail "${image}: build-app or /app is missing"
+  docker run --rm -v "${test_dir}:/test:ro" "${image}" sh /test/maven-build-app.sh || fail "${image}: build-app"
 done
 echo "smoke: passed"

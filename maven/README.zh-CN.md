@@ -109,7 +109,9 @@ COPY --from=build /app/app.jar /app/app.jar
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 ```
 
-构建参数 `MODULE`、`MAVEN_GOALS` 和 `JAR` 分别指定 reactor 模块、Maven 命令，以及该模块 `target/` 下产出 JAR 的通配符。私服配置通过名为 `maven_settings` 的构建 secret 传入，并把它从构建上下文中排除。
+多模块项目不需要额外配置：根目录没有产出 JAR 时，会构建整个 reactor，并选用各子模块中唯一的可执行 JAR（manifest 里有 `Main-Class`），例如 `core/target/river.jar`；库模块和之前构建残留的 JAR 会被忽略。如果没有找到或找到多个，构建会失败并列出找到的 JAR，这时用 `MODULE` 或 `JAR` 指定。`MODULE=core` 还会只构建该模块及其依赖的模块。
+
+构建参数 `MODULE`、`MAVEN_GOALS` 和 `JAR` 分别指定 reactor 模块、Maven 命令，以及该模块 `target/` 下产出 JAR 的通配符（不指定 `MODULE` 时，先找根目录的 `target/`，再找各子模块的）。私服配置通过名为 `maven_settings` 的构建 secret 传入，并把它从构建上下文中排除。
 
 ## 严格校验 checksum
 
