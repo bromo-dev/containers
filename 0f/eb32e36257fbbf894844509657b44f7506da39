@@ -1,0 +1,14 @@
+docker-bake.hcl
+  h_ee762671fd8630 40,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0feb32e36257fbbf894844509657b44f7506da39",
+  "prompts": {},
+  "humans": {
+    "h_ee762671fd8630": {
+      "author": "by-fin <baoyun.zhang@finture.id>"
+    }
+  }
+}
