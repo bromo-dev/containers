@@ -100,7 +100,7 @@ settings.xml 可以读取环境变量。这样同一份文件适用于所有环�
 
 ## ONBUILD
 
-`-onbuild` 结尾的 tag 会打包服务的构建上下文，把 JAR 放到 `/app/app.jar`。
+`-onbuild` 结尾的 tag 会打包服务的构建上下文，把 JAR 放到 `/app/app.jar`（有多个时见下文）。
 
 ```dockerfile
 FROM ghcr.io/bromo-dev/maven:3.9-eclipse-temurin-21-noble-onbuild AS build
@@ -109,7 +109,18 @@ COPY --from=build /app/app.jar /app/app.jar
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 ```
 
-多模块项目不需要额外配置：根目录没有产出 JAR 时，会构建整个 reactor，并选用各子模块中唯一的可执行 JAR（manifest 里有 `Main-Class`），例如 `core/target/river.jar`；库模块和之前构建残留的 JAR 会被忽略。如果没有找到或找到多个，构建会失败并列出找到的 JAR，这时用 `MODULE` 或 `JAR` 指定。`MODULE=core` 还会只构建该模块及其依赖的模块。
+多模块项目不需要额外配置：根目录没有产出 JAR 时，会构建整个 reactor，并选用各子模块中的可执行 JAR（manifest 里有 `Main-Class`），例如 `core/target/river.jar`；库模块和之前构建残留的 JAR 会被忽略。
+
+| 找到的 JAR | 结果 |
+|---|---|
+| 一个 | `/app/app.jar` |
+| 多个，能确定主文件 | 主文件是 `/app/app.jar`，其他的按原文件名放到 `/app/` |
+| 多个，不能确定主文件 | 全部按原文件名放到 `/app/`，没有 `app.jar` |
+| 没有，或在 `/app/` 下重名 | 构建失败 |
+
+主文件是唯一的 Spring Boot 应用（manifest 里有 `Start-Class`）；没有 Spring Boot 应用时，是唯一的可执行 JAR。有两个 Spring Boot 应用时不会猜测，用 `MODULE` 或 `JAR` 指定。
+
+指定 `MODULE=core` 时，只构建该模块及其依赖的模块。
 
 构建参数 `MODULE`、`MAVEN_GOALS` 和 `JAR` 分别指定 reactor 模块、Maven 命令，以及该模块 `target/` 下产出 JAR 的通配符（不指定 `MODULE` 时，先找根目录的 `target/`，再找各子模块的）。私服配置通过名为 `maven_settings` 的构建 secret 传入，并把它从构建上下文中排除。
 

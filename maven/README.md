@@ -111,7 +111,7 @@ the URL and downloads fail, so use this file only where the variables are set.
 
 ## ONBUILD
 
-The `-onbuild` tag packages the service build context and places its JAR at `/app/app.jar`.
+The `-onbuild` tag packages the service build context and places its JAR at `/app/app.jar` (several: see below).
 
 ```dockerfile
 FROM ghcr.io/bromo-dev/maven:3.9-eclipse-temurin-21-noble-onbuild AS build
@@ -121,16 +121,23 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 ```
 
 A multi-module project needs no extra configuration: when the root has no JAR of its own, the whole
-reactor is built and the only executable JAR (with a `Main-Class` in its manifest) among the modules is
-used, for example `core/target/river.jar`. Library modules and JARs left by
-an earlier build are ignored. With none or several, the build
-fails and lists what it found: select one with `MODULE` or `JAR`. `MODULE=core` also builds only that
-module and the modules it depends on.
+reactor is built and the executable JARs (with a `Main-Class` in their manifest) among the modules are
+used, for example `core/target/river.jar`. Library modules and JARs left by an earlier build are ignored.
 
-Build arguments `MODULE`, `MAVEN_GOALS`, and `JAR` select the reactor module, Maven command, and the
-output JAR glob under that module's `target/`
-(without `MODULE`, the root's `target/`, then every module's). Pass private settings as the `maven_settings` build
-secret and exclude them from the build context.
+| JARs found | Result |
+|---|---|
+| one | `/app/app.jar` |
+| several, with a main one | the main one is `/app/app.jar`; the others are in `/app/` under their own names |
+| several, with no main one | all in `/app/` under their own names, no `app.jar` |
+| none, or two with the same name in `/app/` | the build fails |
+
+The main JAR is the only Spring Boot application (`Start-Class` in its manifest) or, without any, the only
+executable JAR. Two Spring Boot applications are never told apart: select one with `MODULE` or `JAR`.
+
+Build arguments `MODULE`, `MAVEN_GOALS`, and `JAR` select the reactor module (built with the modules it
+depends on), the Maven command, and the output JAR glob under that module's `target/` (without `MODULE`,
+the root's `target/`, then every module's). Pass private settings as the `maven_settings` build secret
+and exclude them from the build context.
 
 ## Strict checksums
 

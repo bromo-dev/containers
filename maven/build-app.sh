@@ -30,41 +30,75 @@ list_jars() {
   fi
 }
 
-# An executable JAR names its entry point in the manifest; a library does not.
-is_executable() {
+# Succeeds if the manifest of the JAR $1 has the attribute $2. Main-Class: executable. Start-Class: a
+# Spring Boot application, repackaged by spring-boot-maven-plugin.
+has_attribute() {
   manifest=$(mktemp -d)
   jar=$(realpath "$1")
   (cd "$manifest" && jar xf "$jar" META-INF/MANIFEST.MF)
   result=1
-  if grep -q '^Main-Class:' "$manifest/META-INF/MANIFEST.MF" 2>/dev/null; then
+  if grep -q "^$2:" "$manifest/META-INF/MANIFEST.MF" 2>/dev/null; then
     result=0
   fi
   rm -rf "$manifest"
   return "$result"
 }
 
+# Prints the JARs of the list on stdin that have the manifest attribute $1.
+with_attribute() {
+  while IFS= read -r candidate; do
+    if has_attribute "$candidate" "$1"; then
+      printf '%s\n' "$candidate"
+    fi
+  done
+}
+
+# Succeeds if the list $1 has exactly one line.
+is_single() { [ -n "$1" ] && [ "$(printf '%s\n' "$1" | wc -l)" -eq 1 ]; }
+
 searched="$module/target"
 jars=$(list_jars "$searched")
 
-# Multi-module project: the root has no JAR of its own, so take the executable one among the modules.
+# Multi-module project: the root has no JAR of its own, so take the executable ones among the modules.
 # JARs older than this build are leftovers, such as a removed module's. An explicit JAR needs no manifest.
 if [ -z "$jars" ] && [ "$module" = "." ]; then
   searched="the target directory of any module"
   jars=$(find . -name .m2 -prune -o -type d -name target -prune -print | sort | while IFS= read -r dir; do
     list_jars "$dir" | while IFS= read -r candidate; do
       [ -n "$(find "$candidate" -newer "$started")" ] || continue
-      if [ -n "${JAR:-}" ] || is_executable "$candidate"; then
+      if [ -n "${JAR:-}" ] || has_attribute "$candidate" Main-Class; then
         printf '%s\n' "$candidate"
       fi
     done
   done)
 fi
 
-count=$(printf '%s\n' "$jars" | grep -c . || true)
-if [ "$count" -ne 1 ]; then
-  echo "build-app: expected one application JAR in $searched, found $count; use MODULE or JAR to select it" >&2
-  [ -z "$jars" ] || printf '%s\n' "$jars" >&2
+if [ -z "$jars" ]; then
+  echo "build-app: no application JAR in $searched; use MODULE or JAR to select it" >&2
   exit 1
 fi
-echo "build-app: $jars -> /app/app.jar"
-install -m 0644 "$jars" /app/app.jar
+
+# The main JAR becomes app.jar: the only one, else the only Spring Boot application, else the only
+# executable one. Two applications are not told apart: a guess could ship the wrong service.
+main=$jars
+is_single "$main" || main=$(printf '%s\n' "$jars" | with_attribute Start-Class)
+[ -n "$main" ] || main=$(printf '%s\n' "$jars" | with_attribute Main-Class)
+is_single "$main" || main=
+
+# Every other JAR keeps its name.
+target_name() { if [ "$1" = "$main" ]; then echo app.jar; else echo "${1##*/}"; fi; }
+
+duplicates=$(printf '%s\n' "$jars" | while IFS= read -r jar; do target_name "$jar"; done | sort | uniq -d)
+if [ -n "$duplicates" ]; then
+  echo "build-app: several JARs would have the same name in /app; use MODULE or JAR to select one:" >&2
+  printf '%s\n' "$jars" >&2
+  exit 1
+fi
+printf '%s\n' "$jars" | while IFS= read -r jar; do
+  name=$(target_name "$jar")
+  echo "build-app: $jar -> /app/$name"
+  install -m 0644 "$jar" "/app/$name"
+done
+if [ -z "$main" ]; then
+  echo "build-app: several applications, so no app.jar; use MODULE or JAR to select one" >&2
+fi
