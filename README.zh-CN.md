@@ -14,7 +14,7 @@ FROM ghcr.io/bromo-dev/eclipse-temurin:21-jre-noble  # 之后：tag 不变
 | [`ghcr.io/bromo-dev/eclipse-temurin`](eclipse-temurin) | `eclipse-temurin:<jdk>-jre-noble` | Ubuntu 安全补丁、非 root 用户、JVM 基线配置，以及 OpenTelemetry Java agent 和 [bromo-otel-java-extension](https://github.com/bromo-dev/bromo-otel-extensions)，默认开启，只做上下文传播 |
 | [`ghcr.io/bromo-dev/maven`](maven) | `maven:3.9-eclipse-temurin-<jdk>-noble` | Ubuntu 安全补丁、严格校验依赖的 checksum |
 | [`ghcr.io/bromo-dev/autoinstrumentation-java`](autoinstrumentation-java) | OpenTelemetry Java agent 的发布版本（对应 [OpenTelemetry Operator 的镜像](https://github.com/open-telemetry/opentelemetry-operator)） | bromo-otel-java-extension，和 agent 一起放在 `/otel` |
-| [`ghcr.io/bromo-dev/autoinstrumentation-python`](autoinstrumentation-python) | `python:3.14-slim-bookworm` | 非 root 用户和 OpenTelemetry 自动插桩 |
+| [`ghcr.io/bromo-dev/autoinstrumentation-python`](autoinstrumentation-python) | `python:3.14-slim-bookworm`、`python:3.15-slim-bookworm` | 非 root 用户和 OpenTelemetry 自动插桩 |
 
 JDK 版本：`8`、`17`、`21`、`25`。平台：`linux/amd64`、`linux/arm64`。
 

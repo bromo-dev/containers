@@ -46,10 +46,10 @@ variable "EXTENSION_SHA256" {
 # bromo-otel-python-extension, from its GitHub release python/v<version>: the wheel's checksum is in
 # that release's SHA256SUMS.
 variable "PYTHON_EXTENSION_VERSION" {
-  default = "0.2.7"
+  default = "0.2.8"
 }
 variable "PYTHON_EXTENSION_SHA256" {
-  default = "af2c86dd6af28213c1fec588b75145a1aa03438a7c30fc6f90506e6c87ccf045"
+  default = "8c583074d6c8a2cacf816dbad821ec13ddd81a2d57b992ffb37c762246fa1a6d"
 }
 variable "PYTHON_EXTENSION_WHEEL_CONTEXT" {
   default = ""
@@ -65,7 +65,7 @@ group "default" {
 }
 
 group "python" {
-  targets = ["autoinstrumentation-python-3-14"]
+  targets = ["autoinstrumentation-python"]
 }
 
 target "_common" {
@@ -132,15 +132,18 @@ target "maven-onbuild" {
   tags = tags("maven", "${MAVEN_VERSION}-eclipse-temurin-${jdk}-noble-onbuild")
 }
 
-target "autoinstrumentation-python-3-14" {
+target "autoinstrumentation-python" {
+  name     = "autoinstrumentation-python-${replace(version, ".", "-")}"
+  matrix   = { version = ["3.14", "3.15"] }
   inherits = ["_common"]
   context  = "autoinstrumentation-python"
   contexts = PYTHON_EXTENSION_WHEEL_CONTEXT == "" ? {} : { "wheel-context" = PYTHON_EXTENSION_WHEEL_CONTEXT }
   args = {
     BUILD_DATE               = BUILD_DATE
+    PYTHON_VERSION           = version
     PYTHON_EXTENSION_SOURCE  = PYTHON_EXTENSION_WHEEL_CONTEXT == "" ? "release-wheel" : "local-wheel"
     PYTHON_EXTENSION_VERSION = PYTHON_EXTENSION_VERSION
     PYTHON_EXTENSION_SHA256  = PYTHON_EXTENSION_SHA256
   }
-  tags = tags("autoinstrumentation-python", "3.14-slim-bookworm")
+  tags = tags("autoinstrumentation-python", "${version}-slim-bookworm")
 }

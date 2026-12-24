@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
 
+ARG PYTHON_VERSION=3.14
 ARG PYTHON_EXTENSION_SOURCE=release-wheel
 
 FROM scratch AS release-wheel
@@ -14,7 +15,7 @@ COPY --from=wheel-context / /
 
 FROM ${PYTHON_EXTENSION_SOURCE} AS extension
 
-FROM python:3.14-slim-bookworm
+FROM python:${PYTHON_VERSION}-slim-bookworm
 ARG BUILD_DATE
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
