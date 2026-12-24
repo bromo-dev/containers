@@ -19,9 +19,12 @@ for jdk in "$@"; do
   image="${registry}/eclipse-temurin:${jdk}-jre-noble"
   echo "smoke: ${image}"
 
-  [ "$(docker run --rm --entrypoint id "${image}" -u)" = "10001" ] || fail "${image}: not user 10001"
-  [ "$(docker run --rm --entrypoint sh "${image}" -c 'pwd; ls -ld /app/logs | cut -c1-10')" = "$(printf '/app\ndrwxr-x---')" ] \
-    || fail "${image}: /app or /app/logs"
+  docker run --rm --entrypoint sh "$image" -ec '
+    test "$(id -u)" = 10001
+    test "$PWD" = /app
+    mkdir /app/logs
+    touch /app/logs/.write-test
+  '
   docker run --rm --entrypoint sh "${image}" -c 'test ! -e "${JAVA_HOME}/bin/jwebserver"' || fail "${image}: jwebserver present"
 
   # The agent and the extension load: with a host list set, the extension logs its policy at startup.

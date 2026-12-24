@@ -39,9 +39,7 @@ RUN set -eu; \
     rm -r /tmp/bromo-extension
 
 RUN groupadd --system --gid 10001 app \
-    && useradd --system --uid 10001 --gid app --home-dir /app --no-create-home app \
-    && mkdir -p -m 0755 /app \
-    && mkdir -p -m 0750 /app/logs && chown app:app /app/logs
+    && useradd --system --uid 10001 --gid app --home-dir /app --create-home app
 
 WORKDIR /app
 USER 10001:10001

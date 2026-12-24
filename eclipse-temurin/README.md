@@ -9,7 +9,7 @@ a Java service. Not an official Eclipse Temurin image.
 | | |
 |---|---|
 | Base | `eclipse-temurin:<jdk>-jre-noble` (Ubuntu 24.04), plus Ubuntu's security updates (`apt-get upgrade` at each build) |
-| User | `app`, uid and gid `10001`. Workdir `/app` and the service's jar belong to root: the process reads its code but cannot replace it. It writes only to `/app/logs` (a relative `logs/`) and `/tmp` |
+| User | `app` (UID/GID `10001`) can write to the working directory `/app`. |
 | JVM baseline | [`jvm/defaults.args`](jvm/defaults.args) and [`jvm/security.properties`](jvm/security.properties), see below. Today: heap at 60% of the container's memory, exit on a Java `OutOfMemoryError`, JVM crash reports (`hs_err`) on stderr |
 | Removed | `jwebserver`, `jrunscript`, `rmiregistry` (the JRE has no `jshell` or `javac` to begin with) |
 | Agent | `/otel/opentelemetry-javaagent.jar` and `/otel/bromo-otel-java-extension.jar`, from [`autoinstrumentation-java`](../autoinstrumentation-java); on, for context propagation only |
@@ -33,8 +33,7 @@ COPY target/app.jar /app/app.jar
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 ```
 
-- It runs as `app`, which cannot write to `/app`: a service that needs a writable directory
-  creates it in its Dockerfile, see [User and file permissions](#user-and-file-permissions).
+- The `app` user can create files and directories under `/app`. See [User and file permissions](#user-and-file-permissions).
 - `JDK_JAVA_OPTIONS` belongs to the image (see below): deployments do not set it, or they drop the
   baseline and the service's own files.
 
@@ -47,35 +46,18 @@ everywhere else: `chown app:app`, and `ls` and `ps` show `app`.
 
 | Path | Owner, mode | `app` can |
 |---|---|---|
-| `/app` (workdir, and `HOME`) | root, `0755` | read and list, not write |
-| `/app/app.jar`, copied by the service | root, `0644` | read, not replace |
-| `/app/logs` (a relative `logs/`) | `app`, `0750` | write |
+| `/app` (workdir, and `HOME`) | `app`, default home directory mode | read, write and enter |
+| `/app/app.jar`, copied by the service | root, `0644` | read and replace, without in-place edits |
 | `/tmp` | root, `1777` | write |
 | `/otel`, `/etc/java` | root, readable | read |
 
-This is deliberate: a compromised process cannot change the service's code or add files next to it,
-and the only writable paths are known, so Kubernetes can go further with
-`readOnlyRootFilesystem: true` and an `emptyDir` on `/app/logs` and `/tmp`.
+The application can create `/app/logs` at runtime if needed.
+The default COPY leaves the JAR owned by root. Write access to its parent directory lets
+`app` delete or replace the JAR.
 
-**A service that needs another directory sets it up in its own Dockerfile**, as root, then switches
-back by number. Give `app` that directory only, never all of `/app`:
-
-```dockerfile
-FROM ghcr.io/bromo-dev/eclipse-temurin:21-jre-noble
-USER root
-RUN mkdir -p /app/data && chown app:app /app/data && chmod 0750 /app/data
-USER 10001:10001
-COPY target/app.jar /app/app.jar
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
-```
-
-- The same for installing packages: `USER root`, the `RUN`, then `USER 10001:10001`.
-- Copy the jar without `--chown`: it stays root's, read-only for `app`.
-- With `readOnlyRootFilesystem: true`, mount an `emptyDir` (or a volume) on that directory too.
-- `HOME` (`/app`) is not writable. A library that writes under `~`, such as Java preferences
-  (`~/.java`) or a `~/.cache`, logs a warning or fails: point it at a writable directory (for
-  preferences, `-Djava.util.prefs.userRoot=/tmp/.java` in `/etc/java/service.args`), or create that
-  directory for `app` as above.
+With `readOnlyRootFilesystem: true`, mount writable volumes at the paths the service writes to,
+such as `/app/logs` and `/tmp`. To install packages, switch to `USER root` and restore
+`USER 10001:10001` afterwards.
 
 ## OpenTelemetry
 

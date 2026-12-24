@@ -1,7 +1,7 @@
 # autoinstrumentation-python
 
 The `python` Bake group builds `ghcr.io/bromo-dev/autoinstrumentation-python:3.14-slim-bookworm`.
-The image uses `/app`, runs as UID/GID 10001, and sets `TZ=Asia/Jakarta`. It installs the
+The image uses a writable workdir `/app`, runs as UID/GID 10001, and sets `TZ=Asia/Jakarta`. It installs the
 checksum-pinned Bromo wheel and its Python 3.14 runtime profile. See the
 [Bromo Python extension](https://github.com/bromo-dev/bromo-otel-extensions/tree/main/python)
 for the ConfigMap, service naming, propagation and logging configuration.

@@ -26,13 +26,9 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# A fixed numeric id, so Kubernetes' runAsNonRoot can verify it. /app and the jar a service copies into
-# it belong to root: the process can read its code but not replace it. It writes only to /app/logs
-# (relative logs/ from the working directory) and /tmp.
+# Use a fixed numeric ID so Kubernetes can verify runAsNonRoot.
 RUN groupadd --system --gid 10001 app \
-    && useradd --system --uid 10001 --gid app --home-dir /app --no-create-home app \
-    && mkdir -m 0755 /app \
-    && mkdir -m 0750 /app/logs && chown app:app /app/logs
+    && useradd --system --uid 10001 --gid app --home-dir /app --create-home app
 
 # The JVM configuration (jvm/, see README.md):
 #   the baseline, for every service

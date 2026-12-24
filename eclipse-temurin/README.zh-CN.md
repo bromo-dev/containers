@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | 基础镜像 | `eclipse-temurin:<jdk>-jre-noble`（Ubuntu 24.04），每次构建时打上 Ubuntu 安全补丁（`apt-get upgrade`） |
-| 用户 | `app`，uid 和 gid 都是 `10001`。工作目录 `/app` 和服务的 jar 归 root 所有：进程能读自己的代码，但不能替换。只能写 `/app/logs`（相对路径 `logs/`）和 `/tmp` |
+| 用户 | `app`，UID 和 GID 均为 `10001`，可写入工作目录 `/app` |
 | JVM 基线 | [`jvm/defaults.args`](jvm/defaults.args) 和 [`jvm/security.properties`](jvm/security.properties)，见下文。目前：堆内存为容器内存的 60%，发生 Java `OutOfMemoryError` 时退出进程，JVM 崩溃报告（`hs_err`）输出到 stderr |
 | 已删除 | `jwebserver`、`jrunscript`、`rmiregistry`（JRE 本来就没有 `jshell` 和 `javac`） |
 | Agent | `/otel/opentelemetry-javaagent.jar` 和 `/otel/bromo-otel-java-extension.jar`，来自 [`autoinstrumentation-java`](../autoinstrumentation-java)；默认开启，只做上下文传播 |
@@ -30,7 +30,7 @@ COPY target/app.jar /app/app.jar
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 ```
 
-- 镜像以 `app` 用户运行，它不能写 `/app`。服务需要可写目录时，在自己的 Dockerfile 里创建，见[用户和文件权限](#用户和文件权限)。
+- 镜像以 `app` 用户运行，可在 `/app` 下创建文件和目录，见[用户和文件权限](#用户和文件权限)。
 - `JDK_JAVA_OPTIONS` 由镜像管理（见下文）：部署时不要设置它，否则会把基线配置和服务自己的配置文件一起丢掉。
 
 ## 用户和文件权限
@@ -39,29 +39,15 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 
 | 路径 | 所有者、权限 | `app` 能做什么 |
 |---|---|---|
-| `/app`（工作目录，也是 `HOME`） | root，`0755` | 读取和列目录，不能写 |
-| `/app/app.jar`，由服务复制进来 | root，`0644` | 读取，不能替换 |
-| `/app/logs`（相对路径 `logs/`） | `app`，`0750` | 写 |
+| `/app`（工作目录，也是 `HOME`） | `app`，系统默认的家目录权限 | 读取、写入和进入目录 |
+| `/app/app.jar`，由服务复制进来 | root，`0644` | 可读取和替换，不能直接修改文件内容 |
 | `/tmp` | root，`1777` | 写 |
 | `/otel`、`/etc/java` | root，可读 | 读取 |
 
-这样设计是有意的：进程即使被攻破，也改不了服务的代码，也不能在旁边放新文件；可写的路径是确定的几个，所以 Kubernetes 还能更进一步，开启 `readOnlyRootFilesystem: true`，再给 `/app/logs` 和 `/tmp` 挂 `emptyDir`。
+镜像不预建 `/app/logs`，应用可按需创建。默认复制的 JAR 归 root 所有，但 `app` 对父目录有写权限，因此可以删除或替换 JAR。
 
-**服务需要其他目录时，在自己的 Dockerfile 里配置**：先切到 root 创建目录，再用数字切回来。只把这个目录交给 `app`，不要把整个 `/app` 交出去：
-
-```dockerfile
-FROM ghcr.io/bromo-dev/eclipse-temurin:21-jre-noble
-USER root
-RUN mkdir -p /app/data && chown app:app /app/data && chmod 0750 /app/data
-USER 10001:10001
-COPY target/app.jar /app/app.jar
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
-```
-
-- 安装软件包也一样：`USER root`，执行 `RUN`，再 `USER 10001:10001`。
-- 复制 jar 时不要加 `--chown`：让它保持归 root 所有，对 `app` 只读。
-- 开了 `readOnlyRootFilesystem: true` 时，这个目录也要挂 `emptyDir`（或者持久卷）。
-- `HOME`（`/app`）不可写。会往 `~` 下写东西的库，比如 Java Preferences（`~/.java`）或者 `~/.cache`，会打警告或者写入失败。处理办法：把它指向一个可写目录（Preferences 可以在 `/etc/java/service.args` 里加 `-Djava.util.prefs.userRoot=/tmp/.java`），或者照上面的方法为 `app` 创建这个目录。
+启用 `readOnlyRootFilesystem: true` 后，请为需要写入的路径（如 `/app/logs` 和 `/tmp`）挂载可写卷。
+安装软件包时可临时切换到 `USER root`，安装后切回 `USER 10001:10001`。
 
 ## OpenTelemetry
 
