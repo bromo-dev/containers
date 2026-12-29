@@ -37,10 +37,10 @@ variable "AGENT_SHA256" {
 # bromo-otel-java-extension, from its GitHub release java/v<version>: the checksum is in that release's
 # SHA256SUMS.
 variable "EXTENSION_VERSION" {
-  default = "0.2.6"
+  default = "0.2.8"
 }
 variable "EXTENSION_SHA256" {
-  default = "e5a347ee842c8509ca07cef23002878c294920efb438ca7c5b0b91bfd99ea5cb"
+  default = "ea57f4754b267b313a65042f9a530479e969017acdba85f57576fdd498b60a23"
 }
 
 # bromo-otel-python-extension, from its GitHub release python/v<version>: the wheel's checksum is in
