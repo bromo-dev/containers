@@ -75,7 +75,7 @@ Java 镜像组和每个 Python 变体独立通过漏洞扫描后发布。
 Python SDK 版本仍在插件仓库维护。
 
 在本仓库安装 GitHub App，授予 Contents 和 Pull requests 读写权限、Actions 只读权限。
-在 GitHub Actions 中设置仓库变量 `OTEL_APP_CLIENT_ID`，将 PEM 私钥保存为 Secret `OTEL_APP_PRIVATE_KEY`。
+在 GitHub Actions 中设置仓库变量 `OTEL_APP_CLIENT_ID`（也可使用同名 Secret），将 PEM 私钥保存为 Secret `OTEL_APP_PRIVATE_KEY`。
 飞书群自定义机器人开启签名校验，将 Webhook 地址和签名密钥分别保存为 Secret `FEISHU_WEBHOOK_URL` 和
 `FEISHU_WEBHOOK_SECRET`。请勿将凭据写入仓库。此工作流收到 PR 事件时只运行离线测试。
 

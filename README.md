@@ -84,7 +84,7 @@ Each component has a separate review PR. A newer version updates the open PR. Cl
 that version. Merge manually after the image checks pass. Python SDK pins belong to the extension.
 
 Install a GitHub App on this repository with **Contents: write**, **Pull requests: write** and
-**Actions: read**. Set the repository variable `OTEL_APP_CLIENT_ID` and Actions secret
+**Actions: read**. Set the repository variable `OTEL_APP_CLIENT_ID` (or a secret with the same name) and Actions secret
 `OTEL_APP_PRIVATE_KEY` (PEM). Enable signature verification on a Feishu group bot and store its URL
 and signing key in the Actions secrets `FEISHU_WEBHOOK_URL` and `FEISHU_WEBHOOK_SECRET`.
 Keep credentials out of the repository. Pull requests only run offline tests in this workflow.
