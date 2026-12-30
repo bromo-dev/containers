@@ -75,6 +75,33 @@ OpenTelemetry agent or the extension, change its version and SHA-256 there.
 The Java group and each Python variant pass the vulnerability gate independently before publishing.
 See [Python builds](autoinstrumentation-python#build) to test a wheel from a local extension checkout.
 
+## OpenTelemetry update checks
+
+[Check OpenTelemetry updates](.github/workflows/check-updates.yml) runs hourly from 10:00 through
+22:00 (UTC+8) and on manual dispatch from `main`. It compares stable GitHub releases for the Java
+agent and both Bromo extensions, downloads the exact JAR or wheel, and verifies its published SHA-256.
+Each component has a separate review PR. A newer version updates the open PR. Closing a PR declines
+that version. Merge manually after the image checks pass. Python SDK pins belong to the extension.
+
+Install a GitHub App on this repository with **Contents: write**, **Pull requests: write** and
+**Actions: read**. Set the repository variable `OTEL_APP_CLIENT_ID` and Actions secret
+`OTEL_APP_PRIVATE_KEY` (PEM). Enable signature verification on a Feishu group bot and store its URL
+and signing key in the Actions secrets `FEISHU_WEBHOOK_URL` and `FEISHU_WEBHOOK_SECRET`.
+Keep credentials out of the repository. Pull requests only run offline tests in this workflow.
+
+The bot sends one review reminder per component and target version per UTC+8 day until merged.
+A failed image check is reported separately on the next poll. Successful deliveries are marked in
+the PR description. Other errors are deduplicated by component and stage using a daily Actions cache.
+Failed delivery is retried up to three times, then on the next check. Cache loss or interruption
+between delivery and recording may cause a duplicate.
+
+Run from the repository root with Python 3.9+ (standard library only):
+
+```sh
+python3 -B scripts/check_updates.py                  # read-only, no PRs or messages
+python3 -B -m unittest discover -s test -p 'test_*.py'
+```
+
 ## License
 
 The files of this repository: [Apache License 2.0](LICENSE). The images contain third-party software

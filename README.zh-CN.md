@@ -67,6 +67,29 @@ test/smoke.sh 21                       # 检查构建结果
 Java 镜像组和每个 Python 变体独立通过漏洞扫描后发布。
 用扩展仓库的本地 wheel 验证镜像的方式见 [Python 构建说明](autoinstrumentation-python#build)。
 
+## OpenTelemetry 版本检测
+
+[版本检测工作流](.github/workflows/check-updates.yml) 每天 10:00 至 22:00（UTC+8）整点运行，也可从 `main` 手动触发。
+检测 Java Agent 和 Bromo Java、Python 插件的正式 Release，下载对应的 JAR 或 wheel 并校验 SHA256。
+每个组件独立创建 PR，有更新版本时沿用已有 PR。关闭 PR 表示跳过该版本，镜像检查通过后由人工合并。
+Python SDK 版本仍在插件仓库维护。
+
+在本仓库安装 GitHub App，授予 Contents 和 Pull requests 读写权限、Actions 只读权限。
+在 GitHub Actions 中设置仓库变量 `OTEL_APP_CLIENT_ID`，将 PEM 私钥保存为 Secret `OTEL_APP_PRIVATE_KEY`。
+飞书群自定义机器人开启签名校验，将 Webhook 地址和签名密钥分别保存为 Secret `FEISHU_WEBHOOK_URL` 和
+`FEISHU_WEBHOOK_SECRET`。请勿将凭据写入仓库。此工作流收到 PR 事件时只运行离线测试。
+
+同一组件、同一目标版本每天提醒一次，未合并次日继续提醒。镜像检查失败在下次轮询时单独告警。
+发送成功后在 PR 描述中写入隐藏标记。其他异常按组件和失败阶段通过当天的 Actions 缓存去重。
+发送失败最多重试三次，后续轮询可补发。缓存丢失或发送成功后写入标记前中断，可能产生重复通知。
+
+在仓库根目录执行以下命令（Python 3.9+，仅需标准库）。
+
+```sh
+python3 -B scripts/check_updates.py                  # 只读检查，不建 PR、不发消息
+python3 -B -m unittest discover -s test -p 'test_*.py'
+```
+
 ## 许可证
 
 本仓库的文件采用 [Apache License 2.0](LICENSE)。镜像里包含的第三方软件遵循各自的许可证，见 [NOTICE](NOTICE)。

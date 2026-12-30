@@ -1,0 +1,65 @@
+name: Check OpenTelemetry updates
+
+on:
+  schedule:
+    # 10:00 through 22:00 inclusive, UTC+8.
+    - cron: "0 2-14 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/check-updates.yml
+      - scripts/*.py
+      - test/test_*.py
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s test -p 'test_*.py'
+
+  check:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: otel-update-notifications
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - id: date
+        run: echo "day=$(TZ=Asia/Shanghai date +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/otel-alerts
+          key: otel-alerts-${{ steps.date.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: otel-alerts-${{ steps.date.outputs.day }}-
+      # App-created PRs trigger the existing images workflow.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        id: app
+        with:
+          client-id: ${{ vars.OTEL_APP_CLIENT_ID }}
+          private-key: ${{ secrets.OTEL_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-actions: read
+      - id: updates
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+        run: python3 -B scripts/check_updates.py --apply
+      - uses: actions/cache/save@v6
+        if: always() && steps.updates.outputs.alerted == 'true'
+        with:
+          path: ${{ runner.temp }}/otel-alerts
+          key: otel-alerts-${{ steps.date.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
