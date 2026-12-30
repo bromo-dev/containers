@@ -77,8 +77,9 @@ See [Python builds](autoinstrumentation-python#build) to test a wheel from a loc
 
 ## OpenTelemetry update checks
 
-[Check OpenTelemetry updates](.github/workflows/check-updates.yml) runs hourly from 10:00 through
-22:00 (UTC+8) and on manual dispatch from `main`. It compares stable GitHub releases for the Java
+[Check OpenTelemetry updates](.github/workflows/check-updates.yml) runs hourly from 10:00 to 12:00
+and from 14:00 to 22:00 (UTC+8). Manual dispatch from `main` remains available at any time.
+It compares stable GitHub releases for the Java
 agent and both Bromo extensions, downloads the exact JAR or wheel, and verifies its published SHA-256.
 Each component has a separate review PR. A newer version updates the open PR. Closing a PR declines
 that version. Merge manually after the image checks pass. Python SDK pins belong to the extension.
@@ -89,8 +90,14 @@ Install a GitHub App on this repository with **Contents: write**, **Pull request
 and signing key in the Actions secrets `FEISHU_WEBHOOK_URL` and `FEISHU_WEBHOOK_SECRET`.
 Keep credentials out of the repository. Pull requests only run offline tests in this workflow.
 
-The bot sends one review reminder per component and target version per UTC+8 day until merged.
-A failed image check is reported separately on the next poll. Successful deliveries are marked in
+Checks and PR updates run every day. All Feishu messages, including alerts, follow mainland China's
+work calendar (Asia/Shanghai), including weekend makeup days. The workflow refreshes the annual
+[holiday-cn](https://github.com/NateScarlet/holiday-cn) calendar daily. If the download fails, it
+uses a valid same-year cache or logs a warning and skips notifications until data is available.
+
+Each workday the bot reminds reviewers once per component and target version. After a holiday it
+reports only the latest pending version and any failure still present. A newer target on the same
+workday gets its own reminder. Failed image checks are reported on the next workday poll. Successful deliveries are marked in
 the PR description. Other errors are deduplicated by component and stage using a daily Actions cache.
 Failed delivery is retried up to three times, then on the next check. Cache loss or interruption
 between delivery and recording may cause a duplicate.

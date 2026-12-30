@@ -1,7 +1,8 @@
 """Offline coverage of release selection, PR updates and notification delivery."""
 
 import base64
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import date
 import hashlib
 import hmac
 import io
@@ -28,15 +29,68 @@ def release(tag, **kwargs):
     return dict({"tag_name": tag, "draft": False, "prerelease": False}, **kwargs)
 
 
+class WorkdayTest(unittest.TestCase):
+    calendar = {"year": 2026, "days": [
+        {"date": "2026-01-02", "isOffDay": True},
+        {"date": "2026-01-04", "isOffDay": False},
+    ]}
+
+    def test_holiday_and_makeup_day_override_weekdays(self):
+        for day, allowed in [(2, False), (4, True), (5, True), (10, False)]:
+            with self.subTest(day=day):
+                self.assertEqual(updates.is_workday(date(2026, 1, day), self.calendar), allowed)
+
+    @patch.object(updates, "urlopen")
+    def test_cache_refresh_and_year_boundary(self, fetch):
+        fetch.side_effect = [io.BytesIO(json.dumps(self.calendar).encode()), TimeoutError(),
+                             io.BytesIO(json.dumps(self.calendar).encode()), TimeoutError()]
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"RUNNER_TEMP": tmp}), \
+                redirect_stdout(io.StringIO()):
+            self.assertFalse(updates.notifications_allowed(date(2026, 1, 2)))
+            self.assertFalse(updates.notifications_allowed(date(2026, 1, 2)))
+            fetch.assert_called_once()
+            self.assertTrue(updates.notifications_allowed(date(2026, 1, 4)))
+            self.assertFalse(updates.notifications_allowed(date(2027, 1, 4)))
+            self.assertFalse(updates.notifications_allowed(date(2027, 1, 4)))
+            self.assertEqual(fetch.call_count, 4)
+
+    @patch.dict(os.environ, {"GITHUB_REF": "refs/heads/main", "GH_TOKEN": "fixture"})
+    @patch.object(sys, "argv", ["check_updates.py", "--apply"])
+    @patch.object(updates, "COMPONENTS", (JAVA,))
+    @patch.object(updates, "notifications_allowed", side_effect=[False, False, True])
+    @patch.object(updates, "releases")
+    @patch.object(updates, "verified_digest", return_value="a" * 64)
+    @patch.object(updates, "ensure_pr")
+    @patch.object(updates, "notify_pr")
+    @patch.object(updates, "notify_error")
+    def test_rest_day_updates_pr_but_only_latest_version_is_notified_on_return(
+            self, alert, notify, ensure, verify, releases, calendar):
+        releases.side_effect = [[release("java/v50.0.0")], TimeoutError(),
+                                [release("java/v50.0.0"), release("java/v51.0.0")]]
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(updates.main(), 0)
+            ensure.assert_called_once()
+            notify.assert_not_called()
+            self.assertEqual(updates.main(), 1)
+            alert.assert_not_called()
+            self.assertEqual(updates.main(), 0)
+        self.assertEqual(verify.call_count, 2)
+        self.assertEqual(ensure.call_count, 2)
+        notify.assert_called_once()
+        self.assertEqual(notify.call_args.args[4], "51.0.0")
+
+
 class UpdateTest(unittest.TestCase):
     @patch.object(updates, "ensure_pr")
     @patch.object(updates, "notify_pr")
     @patch.object(updates, "verified_digest")
     @patch.object(updates, "releases")
-    def test_dry_run_and_no_update_are_read_only(self, releases, verify, notify, ensure):
+    @patch.object(updates, "notifications_allowed", return_value=True)
+    def test_dry_run_and_no_update_are_read_only(self, calendar, releases, verify, notify, ensure):
         releases.return_value = [release(c.prefix + "50.0.0") for c in updates.COMPONENTS]
         with patch.object(sys, "argv", ["check_updates.py"]), redirect_stdout(io.StringIO()):
             self.assertEqual(updates.main(), 0)
+        calendar.assert_not_called()
         self.assertEqual(verify.call_count, 3)
         self.assertEqual(releases.call_count, 2)
         verify.reset_mock()

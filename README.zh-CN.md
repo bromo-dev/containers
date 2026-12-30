@@ -69,7 +69,7 @@ Java 镜像组和每个 Python 变体独立通过漏洞扫描后发布。
 
 ## OpenTelemetry 版本检测
 
-[版本检测工作流](.github/workflows/check-updates.yml) 每天 10:00 至 22:00（UTC+8）整点运行，也可从 `main` 手动触发。
+[版本检测工作流](.github/workflows/check-updates.yml) 每天 10:00 至 12:00、14:00 至 22:00（UTC+8）整点运行，也可从 `main` 手动触发。
 检测 Java Agent 和 Bromo Java、Python 插件的正式 Release，下载对应的 JAR 或 wheel 并校验 SHA256。
 每个组件独立创建 PR，有更新版本时沿用已有 PR。关闭 PR 表示跳过该版本，镜像检查通过后由人工合并。
 Python SDK 版本仍在插件仓库维护。
@@ -79,7 +79,11 @@ Python SDK 版本仍在插件仓库维护。
 飞书群自定义机器人开启签名校验，将 Webhook 地址和签名密钥分别保存为 Secret `FEISHU_WEBHOOK_URL` 和
 `FEISHU_WEBHOOK_SECRET`。请勿将凭据写入仓库。此工作流收到 PR 事件时只运行离线测试。
 
-同一组件、同一目标版本每天提醒一次，未合并次日继续提醒。镜像检查失败在下次轮询时单独告警。
+每天照常检测版本、更新 PR 和运行镜像 CI。所有飞书消息（含异常告警）仅在中国大陆工作日发送，按北京时间判断，含周末调休补班。
+每天刷新一次 [holiday-cn](https://github.com/NateScarlet/holiday-cn) 年度日历。获取失败时沿用同年有效缓存，无可用缓存时在 Actions 中记录警告并暂停通知。
+
+同一组件、同一目标版本每个工作日提醒一次，当天有新版本会再次提醒。假期结束后只提醒最新待合并版本和仍存在的异常。
+镜像检查失败在工作日轮询时单独告警。
 发送成功后在 PR 描述中写入隐藏标记。其他异常按组件和失败阶段通过当天的 Actions 缓存去重。
 发送失败最多重试三次，后续轮询可补发。缓存丢失或发送成功后写入标记前中断，可能产生重复通知。
 

@@ -2,8 +2,8 @@ name: Check OpenTelemetry updates
 
 on:
   schedule:
-    # 10:00 through 22:00 inclusive, UTC+8.
-    - cron: "0 2-14 * * *"
+    # 10:00–12:00 and 14:00–22:00 inclusive, UTC+8.
+    - cron: "0 2-4,6-14 * * *"
   workflow_dispatch:
   pull_request:
     paths:
@@ -37,7 +37,15 @@ jobs:
           ref: main
           persist-credentials: false
       - id: date
-        run: echo "day=$(TZ=Asia/Shanghai date +%F)" >> "$GITHUB_OUTPUT"
+        run: |
+          day=$(TZ=Asia/Shanghai date +%F)
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          echo "year=${day%%-*}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/holiday-cn-${{ steps.date.outputs.year }}.json
+          key: holiday-cn-v1-${{ steps.date.outputs.day }}
+          restore-keys: holiday-cn-v1-${{ steps.date.outputs.year }}-
       - uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/otel-alerts

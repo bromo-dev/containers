@@ -8,7 +8,8 @@ import os
 import re
 import sys
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
+from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
@@ -181,6 +182,48 @@ def notify_pr(repo, pr, component, current, target, release_url, today):
     api(f"{repo}/pulls/{number}", "PATCH", {"body": body + "\n\n" + "\n".join(markers)})
 
 
+def is_workday(day, calendar):
+    """Explicit holiday and makeup-day entries override the regular workweek."""
+    if calendar["year"] != day.year or not calendar["days"]:
+        raise ValueError("Missing calendar for the current year")
+    overrides = {}
+    for item in calendar["days"]:
+        when = date.fromisoformat(item["date"])
+        if not isinstance(item["isOffDay"], bool) or when in overrides:
+            raise ValueError("Invalid calendar entry")
+        overrides[when] = not item["isOffDay"]
+    return overrides.get(day, day.weekday() < 5)
+
+
+def notifications_allowed(day):
+    """Refresh once per Shanghai day and fall back to the same year's last valid data."""
+    path = Path(os.environ["RUNNER_TEMP"]) / f"holiday-cn-{day.year}.json"
+    cached = None
+    if path.exists():
+        try:
+            data = json.loads(path.read_text())
+            cached = is_workday(day, data["calendar"])
+            if data["fetched"] == day.isoformat():
+                return cached
+        except (OSError, ValueError, KeyError, TypeError):
+            print("::warning::Ignoring invalid holiday cache")
+            cached = None
+    url = f"https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/{day.year}.json"
+    try:
+        with urlopen(url, timeout=10) as response:
+            calendar = json.load(response)
+        allowed = is_workday(day, calendar)
+    except (OSError, HTTPException, ValueError, KeyError, TypeError) as error:
+        fallback = "using cached calendar" if cached is not None else "suppressing Feishu notifications"
+        print(f"::warning::Holiday calendar unavailable ({type(error).__name__}), {fallback}")
+        return bool(cached)
+    try:
+        path.write_text(json.dumps({"fetched": day.isoformat(), "calendar": calendar}))
+    except OSError:
+        print("::warning::Could not cache holiday calendar")
+    return allowed
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true")
@@ -188,7 +231,11 @@ def main():
     repo = os.getenv("GITHUB_REPOSITORY", "bromo-dev/containers")
     if apply and (os.getenv("GITHUB_REF") != "refs/heads/main" or not os.getenv("GH_TOKEN")):
         parser.error("--apply requires a token and the main branch")
-    today = datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat()
+    day = datetime.now(ZoneInfo("Asia/Shanghai")).date()
+    today = day.isoformat()
+    notify = apply and notifications_allowed(day)
+    if apply and not notify:
+        print(f"Feishu notifications disabled for {today}. Release checks and PR updates continue.")
     bake = Path(BAKE).read_text()
     cache = {}
     failed = False
@@ -210,13 +257,13 @@ def main():
             stage = "更新 PR"
             url = f"https://github.com/{c.repo}/releases/tag/{c.prefix}{target}"
             pr = ensure_pr(repo, c, current, target, digest, url)
-            if pr:
+            if pr and notify:
                 stage = "CI 状态或通知标记同步"
                 notify_pr(repo, pr, c, current, target, url, today)
         except Exception as error:
             failed = True
             print(f"::error::{c.name} / {stage}: {type(error).__name__}", file=sys.stderr)
-            if apply and not isinstance(error, notify_feishu.DeliveryError):
+            if notify and not isinstance(error, notify_feishu.DeliveryError):
                 try:
                     notify_error(repo, today, c, stage)
                 except Exception as delivery:
